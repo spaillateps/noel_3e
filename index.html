@@ -183,6 +183,12 @@ const signIn=()=>firebase.auth().signInAnonymously().catch(()=>{if(++tries<5)set
 firebase.auth().onAuthStateChanged(u=>{if(u)ready(fbdb);else signIn()});
 }
 const downloads={save:async({filename,data})=>{const u=URL.createObjectURL(data);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000)}};
+window.__diag=async()=>{const out=[];const cfg2=window.FIREBASE_CONFIG||{};out.push('Projet : '+(cfg2.projectId||'?'));
+ if(!window.firebase||!fs){out.push('Firebase non chargé');return out}
+ const u=firebase.auth().currentUser;out.push('Connexion anonyme : '+(u?'OK ('+u.uid.slice(0,6)+'…)':'NON'));
+ try{await fs.doc('verrous/test').set({t:Date.now()});out.push('Écriture : OK')}catch(e){out.push('Écriture : ÉCHEC — '+(e.code||'')+' '+(e.message||e))}
+ try{const s=await fs.doc('verrous/test').get({source:'server'});out.push('Lecture : OK')}catch(e){out.push('Lecture : ÉCHEC — '+(e.code||'')+' '+(e.message||e))}
+ return out};
 window.claude={use:async n=>n==='db'?(okCfg?fbReady:null):n==='downloads'?downloads:null};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
@@ -427,7 +433,7 @@ function admReglages(){
 return `<form id="rg" style="max-width:620px"><label>Liste des élèves (${eleves.length} élèves, classes ${esc(classes().join(', '))})<textarea name="liste" rows="6" placeholder="Pour remplacer la liste : copie les colonnes Nom, Prénom, Classe depuis Excel et colle-les ici."></textarea></label>
 <div class="seg"><label><input type="radio" name="ouvert" value="1" ${ouvert()?'checked':''}> Inscriptions ouvertes</label><label><input type="radio" name="ouvert" value="0" ${!ouvert()?'checked':''}> Closes</label></div>
 <div class="btns"><button class="b" type="submit">Enregistrer</button></div>${S.err?`<div class="err">${esc(S.err)}</div>`:''}</form>
-<p class="note" style="margin-top:18px">Code de l’espace enseignant : ${PIN} · code des référents d’ateliers : ${PIN_REF}. Ce code évite seulement que les élèves ouvrent cet espace sur la tablette ; ce n’est pas une protection forte.</p>
+<div class="btns" style="margin-top:18px"><button class="b ghost" data-a="diag">Tester la connexion</button></div><pre id="diag" class="note" style="white-space:pre-wrap"></pre><p class="note" style="margin-top:18px">Code de l’espace enseignant : ${PIN} · code des référents d’ateliers : ${PIN_REF}. Ce code évite seulement que les élèves ouvrent cet espace sur la tablette ; ce n’est pas une protection forte.</p>
 <div class="btns" style="margin-top:18px"><button class="b red" data-a="reset">Effacer tous les classements d’ateliers</button>${inscr.some(d=>d.test)?'<button class="b red" data-a="purge">Supprimer les données de test</button>':''}</div>`;
 }
 
@@ -523,6 +529,7 @@ if(a==='unrk'&&S.ord){S.ord.list.splice(+b.dataset.i,1);S.ord.dirty=true;render(
 if((a==='up'||a==='down')&&S.ord){const i=+b.dataset.i,j=a==='up'?i-1:i+1,l=S.ord.list;[l[i],l[j]]=[l[j],l[i]];S.ord.dirty=true;render()}
 if(a==='rkreset'&&S.ord){S.ord.list=[];S.ord.dirty=true;render()}
 if(a==='valid'&&S.ord){const k=S.ord.key,o=[...S.ord.list];try{await db.doc('classements/'+k).set({ordre:o,t:Date.now()});clsm={...clsm,[k]:{ordre:o}};S.ord.dirty=false;S.err=''}catch(x){S.err='Classement non enregistré : vérifie la connexion et le compte connecté.'}render()}
+if(a==='diag'){const p=$('#diag');if(p){p.textContent='Test en cours…';try{p.textContent=(await window.__diag()).join('\n')}catch(x){p.textContent='Erreur : '+x}}}
 if(a==='copyurl'){try{await navigator.clipboard.writeText(URL_APP);b.textContent='Lien copié ✓'}catch(x){b.textContent='Copie refusée'}}
 if(a==='install'&&desk){desk.install.request().then(()=>setupInstall()).catch(()=>{})}
 if(a==='openapp'&&desk&&desk.install.open){desk.install.open().catch(()=>{})}
@@ -548,7 +555,7 @@ if(raw){const L=raw.split(/\r?\n/).map(l=>l.split(/\t|;/).map(c=>c.trim())).filt
 if(!L.length){S.err='Liste illisible : colle trois colonnes Nom, Prénom, Classe.';render();return}
 if(!await ask(`Remplacer la liste par ces ${L.length} élèves ?`))return;
 await db.doc('orga/eleves').set({liste:L.map(r=>[r[0].toUpperCase(),r[1],r[2]])})}
-await db.doc('orga/config').set({ouvert:fd.get('ouvert')!=='0'});S.err='';await ask('Réglages enregistrés.')}catch(e){S.err='Enregistrement impossible avec ce compte.';render()}}
+await db.doc('orga/config').set({ouvert:fd.get('ouvert')!=='0'});S.err='';await ask('Réglages enregistrés.')}catch(e){S.err='Enregistrement impossible : '+((e&&(e.code||e.message))||e);render()}}
 });
 
 /* ---------- DONNÉES ---------- */
