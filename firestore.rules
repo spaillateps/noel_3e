@@ -1,0 +1,13 @@
+rules_version = '2';
+// L'appli se connecte toute seule en « anonyme » : aucun identifiant à saisir.
+// Ces règles bloquent les accès qui ne passent pas par l'appli (requêtes directes sans connexion),
+// et limitent la base aux seuls dossiers utilisés par l'appli.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function app() { return request.auth != null; }
+    match /inscriptions/{id}  { allow read, write: if app(); }
+    match /classements/{id}   { allow read, write: if app(); }
+    match /orga/{id}          { allow read, write: if app(); }
+    match /verrous/{id}       { allow read, write: if app(); }
+  }
+}

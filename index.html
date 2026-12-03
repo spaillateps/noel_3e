@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Après-midi de Noël</title>
+<meta name="theme-color" content="#0e3a2c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Noël 3e">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: joyeux mais net, une borne d'inscription que des 3e utilisent seuls
+   IDEA: une carte de vœux / tableau d'affichage du hall, sapin et papier blanc
+   PICTURE: les cinq activités en grandes tuiles, places restantes en direct
+   COLOUR and TYPE: vert sapin dominant, blanc neige, rouge houx en accent, or pour la lettre d'équipe; Baloo 2 + Nunito Sans
+   LAYOUT: bandeau sapin, tuiles, formulaire en une colonne; espace enseignant à onglets */
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f7f3,#08150f);--card:light-dark(#fff,#10241b);--ink:light-dark(#10241b,#eaf3ec);
+--mute:light-dark(#4d6157,#9fb5a8);--line:light-dark(#dbe5dd,#21392d);
+--fir:#0e3a2c;--fir2:#155540;--red:#d42a3a;--gold:#f2b632;--ok:#1f8a5b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2",system-ui,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+button,input,select{font:inherit;font-size:16px}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+header{background:var(--fir);color:#fff;padding:clamp(22px,3.5vw,44px) max(5vw,16px) clamp(56px,6vw,80px);position:relative;overflow:hidden}
+header .in{max-width:1100px;margin:auto;position:relative;z-index:1;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:end}
+header h1{font-size:clamp(34px,5vw,52px)}
+header p{margin:6px 0 0;color:#cfe4d8;font-size:17px}
+header svg.snow{position:absolute;inset:0;width:100%;height:100%;opacity:.5}
+.status{font-size:14px;background:rgba(255,255,255,.12);padding:6px 12px;border-radius:99px;white-space:nowrap}
+main{max-width:1100px;margin:-40px auto 0;padding:0 max(5vw,16px) 48px;position:relative;z-index:2}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,32px);box-shadow:0 10px 30px rgba(10,40,25,.12)}
+.step{font-size:15px;color:var(--mute);margin:0 0 6px;font-weight:700}
+h2{font-size:clamp(26px,3.4vw,34px);margin-bottom:18px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:14px}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;padding:18px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--ink);min-height:190px;transition:transform .15s,border-color .15s}
+.tile:hover:not(:disabled){border-color:var(--fir2);transform:translateY(-3px)}
+.tile:disabled{opacity:.5;cursor:not-allowed}
+.tile svg{width:44px;height:44px;flex:none}
+.tile b{font-family:"Baloo 2";font-size:22px;line-height:1.1}
+.tile span{color:var(--mute);font-size:15px}
+.tile em{margin-top:auto;font-style:normal;font-weight:700;font-size:14px;padding:4px 10px;border-radius:99px;background:light-dark(#e6f2ea,#173527);color:light-dark(#155540,#9fe0bd)}
+.tile em.low{background:light-dark(#fde8ea,#3a1519);color:light-dark(#a3182a,#ff9aa5)}
+form{display:grid;gap:14px;max-width:640px}
+label{font-weight:700;font-size:15px;display:grid;gap:6px}
+input,select{width:100%;min-height:48px;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:light-dark(#fbfdfb,#0b1c15);color:var(--ink)}
+.row3{display:grid;grid-template-columns:1fr 1fr 7.5em;gap:8px;align-items:end}
+.mem{border:1px dashed var(--line);border-radius:12px;padding:12px}
+.mem legend{font-weight:700;font-size:14px;color:var(--mute);padding:0 6px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg label{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border:1.5px solid var(--line);border-radius:10px;cursor:pointer;font-weight:700}
+.seg input{width:auto;min-height:0}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.b{min-height:48px;padding:10px 20px;border-radius:12px;border:0;font-weight:700;background:var(--fir2);color:#fff}
+.b:disabled{opacity:.45;cursor:not-allowed}.b.red{background:var(--red)}.b.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.b.sm{min-height:38px;padding:6px 12px;font-size:14px}
+.err{background:light-dark(#fde8ea,#3a1519);color:light-dark(#a3182a,#ffb3bb);padding:10px 14px;border-radius:10px;font-weight:700}
+.ok{text-align:center;padding:30px 10px}
+.ok .check{width:96px;height:96px;margin:0 auto 14px;border-radius:50%;background:var(--ok);display:grid;place-items:center}
+.ok h2{margin-bottom:8px}.ok p{color:var(--mute);font-size:18px;margin:0 0 18px}
+.foot{text-align:center;margin-top:22px;font-size:14px;color:var(--mute)}
+.foot button{background:none;border:0;color:var(--mute);text-decoration:underline;min-height:44px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px;border-bottom:1px solid var(--line);padding-bottom:10px}
+.tabs button{border:0;background:none;color:var(--mute);font-weight:700;padding:8px 14px;border-radius:10px;min-height:44px}
+.tabs button[aria-current=true]{background:var(--fir);color:#fff}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.box{border:1px solid var(--line);border-radius:14px;padding:14px}
+.box h3{font-size:20px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.box h3 small{font-family:"Nunito Sans";font-size:14px;color:var(--mute);white-space:nowrap}
+.list{list-style:none;margin:10px 0 0;padding:0;font-size:15px}
+.list li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.x{border:0;background:none;color:var(--red);font-weight:700;min-width:40px;min-height:40px;border-radius:8px}
+.tag{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--gold);color:#3a2a00;font-family:"Baloo 2";font-weight:800;font-size:18px;flex:none}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:14px;color:var(--mute)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.slot{margin-bottom:22px}
+.slot h3{font-size:22px;margin-bottom:8px}.slot h3 span{color:var(--red)}
+.cell{display:flex;gap:6px;align-items:center;margin:3px 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+.rc{border:1px solid var(--line);border-radius:14px;padding:12px}
+.rc header{all:unset;display:flex;gap:10px;align-items:center;margin-bottom:6px}
+.rc .tag{width:40px;height:40px;font-size:24px}
+.rc ol{margin:0;padding:0;list-style:none;font-size:14px}
+.rc li{display:grid;grid-template-columns:6.2em 1fr auto;gap:6px;padding:4px 0;border-top:1px solid var(--line)}
+.rc li b{white-space:nowrap}
+.note{font-size:14px;color:var(--mute);margin:8px 0 0}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.chips button{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:6px 14px;min-height:40px;font-weight:700}
+.chips button[aria-pressed=true]{background:var(--fir2);color:#fff;border-color:var(--fir2)}
+.pl select{min-height:38px;width:auto;padding:4px 8px}
+.sug{display:grid;gap:6px;margin-top:8px}
+.sug button:not(.lnk){display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:left;min-height:52px;padding:10px 14px;border-radius:12px;border:1.5px solid var(--line);background:light-dark(#f2f8f4,#0d2219);color:var(--ink);font-size:17px}
+.sug button:not(.lnk):hover{border-color:var(--fir2)}.sug button:disabled{opacity:.5;cursor:not-allowed}
+.sug span{color:var(--mute);font-size:14px;white-space:nowrap}
+.pick{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;border-radius:12px;background:light-dark(#e6f2ea,#173527);font-size:17px}
+.lnk{background:none;border:0;padding:6px 0;color:var(--fir2);text-decoration:underline;font-weight:700;font-size:15px;min-height:36px;justify-self:start}
+:root[data-theme=dark] .lnk{color:#9fe0bd}
+textarea{width:100%;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:light-dark(#fbfdfb,#0b1c15);color:var(--ink);font:inherit;font-size:15px}
+.wt{display:inline-block;font-size:12px;font-weight:700;background:var(--gold);color:#3a2a00;border-radius:6px;padding:1px 6px}
+.pool{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px;margin:10px 0 14px}
+.pool button{display:flex;gap:10px;align-items:center;min-height:56px;padding:8px 12px;border-radius:12px;border:2px dashed var(--line);background:var(--card);color:var(--ink);font-weight:700;font-size:17px;text-align:left}
+.pool button:hover{border-color:var(--fir2)}
+.podium{list-style:none;margin:10px 0 14px;padding:0}
+.podium li{display:grid;grid-template-columns:3.2em 1fr auto auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:17px}
+.podium .pl{font-family:"Baloo 2";font-weight:800;font-size:22px;color:var(--red)}
+.podium .pts{white-space:nowrap;font-size:15px}
+.mv{display:flex;gap:4px}.mv button{min-width:40px;min-height:40px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font-weight:700}
+.mv button:disabled{opacity:.3}
+@media(max-width:600px){.podium li{grid-template-columns:2.6em 1fr auto}.podium .mv{grid-column:2/-1}}
+.chrono{display:grid;justify-items:center;gap:2px;text-align:center;padding:18px 16px 16px;margin-bottom:12px;border-radius:16px;background:var(--fir);color:#fff;transition:background .4s}
+.chrono .lab{font-weight:700;font-size:16px;color:#cfe4d8}
+.chrono .big{font-family:"Baloo 2";font-weight:800;font-size:clamp(56px,12vw,96px);line-height:1;font-variant-numeric:tabular-nums}
+.chrono .sub{font-size:16px;font-weight:700}
+.chrono .bar{width:min(100%,420px);height:8px;border-radius:9px;background:rgba(255,255,255,.2);margin-top:8px;overflow:hidden}
+.chrono .bar i{display:block;height:100%;background:var(--gold)}
+body{transition:background .6s}
+body.alerte{background:light-dark(#fbd9dc,#3d1218)}
+body.alerte header{background:#b3202e}
+body.alerte .chrono{background:var(--red);animation:pulse 1s ease-in-out infinite alternate}
+body.alerte .chrono .lab{color:#ffe1e4}body.alerte .chrono .bar i{background:#fff}
+@keyframes pulse{to{box-shadow:0 0 0 10px rgba(212,42,58,.25)}}
+@media(prefers-reduced-motion:reduce){body.alerte .chrono{animation:none}}
+.inst .qrbox{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center}
+#qr{width:184px;height:184px;padding:8px;background:#fff;border-radius:10px;border:1px solid var(--line);display:grid;place-items:center;font-size:13px;color:#4d6157;text-align:center}
+#qr img,#qr canvas{display:block}
+.url{display:block;font-size:14px;padding:8px 10px;border-radius:8px;background:light-dark(#eef4f0,#0b1c15);overflow-wrap:anywhere;margin-bottom:6px}
+.steps{margin:10px 0 0;padding-left:1.3em;font-size:15px;display:grid;gap:6px}
+@media(max-width:600px){.inst .qrbox{grid-template-columns:1fr;justify-items:center;text-align:center}}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:16px;z-index:9}
+.modal .panel{max-width:420px;width:100%}
+.scroll{overflow-x:auto}
+@media(max-width:600px){.row3{grid-template-columns:1fr 1fr}.row3 label:last-child{grid-column:1/-1}table{font-size:13px}}
+@media(prefers-reduced-motion:reduce){.tile{transition:none}}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+</head>
+<body>
+<header>
+<svg class="snow" aria-hidden="true" preserveAspectRatio="xMidYMid slice" viewBox="0 0 800 200"><g fill="#fff" id="flakes"></g></svg>
+<div class="in">
+<div><h1>Après-midi de Noël</h1><p>Vendredi 18 décembre · Élèves de 3e : choisis ton activité et inscris-toi.</p></div>
+<div class="status" id="status">Connexion…</div>
+</div>
+</header>
+<main><div class="panel" id="app"><p>Chargement…</p></div>
+<div class="foot" id="foot"></div></main>
+<div id="modal"></div>
+
+<script>
+/* ---------- Version autonome : Firebase remplace la base de Claude ---------- */
+{
+const STANDALONE=true;window.__STANDALONE=true;
+let ready;const fbReady=new Promise(r=>ready=r);
+const cfg=window.FIREBASE_CONFIG||{};
+const okCfg=cfg.apiKey&&!/COLLE/.test(cfg.apiKey);
+let fs=null,fbdb=null;
+if(!okCfg||!window.firebase){document.addEventListener('DOMContentLoaded',()=>{document.getElementById('app').innerHTML='<h2>Configuration à terminer</h2><p>Renseigne le fichier <b>firebase-config.js</b> (voir le guide README).</p>'});}
+else{
+firebase.initializeApp(cfg);fs=firebase.firestore();
+try{fs.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
+const wrapDoc=ref=>({id:ref.id,path:ref.path,get:()=>ref.get(),set:d=>ref.set(d),update:d=>ref.update(d),delete:()=>ref.delete(),
+ onSnapshot:(n,e)=>ref.onSnapshot(n,e),collection:p=>wrapCol(ref.collection(p)),
+ acquire:async({holder,ttlMs=30000})=>{try{return await fs.runTransaction(async tx=>{const s=await tx.get(ref);const d=s.exists?s.data():{};const now=Date.now();if(d.until&&d.until>now&&d.holder!==holder)return {acquired:false};tx.set(ref,{holder,until:now+ttlMs});return {acquired:true}})}catch(e){return {acquired:false}}}});
+const wrapCol=c=>({path:c.path,get:()=>c.get(),onSnapshot:(n,e)=>c.onSnapshot(n,e),doc:id=>wrapDoc(id?c.doc(id):c.doc()),add:d=>c.add(d),where:(...a)=>c.where(...a),orderBy:(...a)=>c.orderBy(...a),limit:n=>c.limit(n)});
+fbdb={doc:p=>wrapDoc(fs.doc(p)),collection:p=>wrapCol(fs.collection(p))};
+let tries=0;
+const signIn=()=>firebase.auth().signInAnonymously().catch(()=>{if(++tries<5)setTimeout(signIn,2000*tries);else{const a=document.getElementById('app');if(a)a.innerHTML='<h2>Connexion impossible</h2><p>Vérifie la connexion internet, puis recharge la page. Si le problème continue, vérifie que la connexion « Anonyme » est activée dans Firebase.</p>'}});
+firebase.auth().onAuthStateChanged(u=>{if(u)ready(fbdb);else signIn()});
+}
+const downloads={save:async({filename,data})=>{const u=URL.createObjectURL(data);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000)}};
+window.claude={use:async n=>n==='db'?(okCfg?fbReady:null):n==='downloads'?downloads:null};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+
+<script>
+{
+const IC={
+bricolage:'<path d="M14 6l4 4-9 9-4-4z" fill="#f2b632"/><path d="M14 6l3-3 4 4-3 3" fill="#d42a3a"/><path d="M5 15l4 4-3 2-3-3z" fill="#155540"/>',
+ehpad:'<rect x="3" y="3" width="18" height="18" rx="4" fill="#d42a3a"/><g fill="#fff"><circle cx="8" cy="8" r="1.7"/><circle cx="16" cy="16" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="16" cy="8" r="1.7"/><circle cx="8" cy="16" r="1.7"/></g>',
+gouter:'<path d="M4 9h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6z" fill="#155540"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H17" fill="none" stroke="#155540" stroke-width="2"/><path d="M8 3c-1 2 1 3 0 5M12 3c-1 2 1 3 0 5" stroke="#d42a3a" stroke-width="2" fill="none" stroke-linecap="round"/>',
+photo:'<rect x="2" y="7" width="20" height="13" rx="3" fill="#10241b"/><path d="M8 7l2-3h4l2 3" fill="#10241b"/><circle cx="12" cy="13.5" r="4" fill="#f2b632"/><circle cx="12" cy="13.5" r="2" fill="#10241b"/><circle cx="18.5" cy="10" r="1" fill="#d42a3a"/>',
+defis:'<path d="M12 2l2.9 6.2 6.6.7-5 4.5 1.4 6.6L12 16.8 6.1 20l1.4-6.6-5-4.5 6.6-.7z" fill="#f2b632" stroke="#c8901a"/>'};
+const ACTS=[
+{id:'bricolage',nom:'Aide bricolage',sous:'Aider les 6e et 5e dans leurs ateliers',cap:15,attente:10},
+{id:'ehpad',nom:'Jeux à l’EHPAD',sous:'Jouer avec les résidents',cap:20},
+{id:'gouter',nom:'Préparation du goûter',sous:'Préparer et servir le goûter',cap:15},
+{id:'photo',nom:'Reporter photo',sous:'Couvrir l’après-midi en images',cap:10},
+{id:'defis',nom:'Défis de Noël',sous:'Inscription par équipe de 4 à 6',cap:25,equipe:true}];
+const AT=[{id:'blind',nom:'Blind test',salle:'K103'},{id:'photos',nom:'Photos d’équipe',salle:'H201',libre:true},{id:'dance',nom:'Just Dance',salle:'H405'},{id:'cornhole',nom:'Cornhole',salle:'H404'},{id:'jeux',nom:'Jeux de société',salle:'K105'}];
+const CR=['14h10 – 14h25','14h30 – 14h45','14h50 – 15h05','15h10 – 15h25','15h30 – 15h45'];
+const ROT=['IAFDB OCJEH QGKMP SLTNR XWVUY', 'ABDCF EJLKG HNORI TQPSM WXYVU', 'FEAGC LIBHD NKMJQ RPSOT YUWXV', 'BMCAE DOHFJ GRIPL KTNQS UVXYW', 'CDEBA JFGIK MHQLN PSRTO VYUWX'].map(t=>t.split(' '));
+const LET='ABCDEFGHIJKLMNOPQRSTUVWXY'.split('');
+const PTS={1:10,2:5,3:3,4:2,5:1};
+const ATP=()=>AT.filter(a=>!a.libre);
+const PIN='1225',PIN_REF='2512';
+const PLACE=n=>n===1?'1er':n+'e';
+const START=[850,870,890,910,930];
+const DEF_CLASSES=['3A','3B','3C','3D','3E'];
+const tabId='t'+Math.random().toString(36).slice(2);
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z]/g,'');
+const cap1=s=>String(s||'').trim().toLowerCase().replace(/(^|[\s-])\S/g,m=>m.toUpperCase());
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+let db=null,dl=null,inscr=[],eleves=[],config={},lettres={},clsm={},loaded=false,timer=null,saving=Promise.resolve();
+const S={view:'choix',act:null,err:'',admin:false,tab:'inscriptions',ok:null,atel:'blind',draft:null,busy:false};
+
+/* flocons */
+{let h='';for(let i=0;i<46;i++){const x=(i*173)%800,y=(i*97)%200,r=1+((i*7)%3);h+=`<circle cx="${x}" cy="${y}" r="${r}"/>`}$('#flakes').innerHTML=h}
+
+const classes=()=>eleves.length?[...new Set(eleves.map(e=>e.classe))].sort():Array.isArray(config.classes)&&config.classes.length?config.classes.map(String):DEF_CLASSES;
+const keyOf=e=>norm(e.nom)+'|'+norm(e.prenom);
+const words=e=>(e.prenom+' '+e.nom).split(/[\s\-'’]+/).map(norm).filter(Boolean);
+function matches(q){const t=String(q||'').split(/[\s\-'’]+/).map(norm).filter(Boolean);if(!t.length)return[];
+return eleves.filter(e=>{const w=words(e);return t.every(x=>w.some(y=>y.startsWith(x)))}).slice(0,8)}
+function rankIn(id,docId){const ds=ofAct(id).sort((a,b)=>(a.t||0)-(b.t||0)||(a.id<b.id?-1:1));return ds.findIndex(d=>d.id===docId)}
+function attentePos(d){const a=ACTS.find(x=>x.id===d.activite);if(!a||!a.attente)return 0;const r=rankIn(a.id,d.id);return r>=a.cap?r-a.cap+1:0}
+const ouvert=()=>config.ouvert!==false;
+const ofAct=id=>inscr.filter(d=>d.activite===id);
+const nbEleves=id=>ofAct(id).reduce((n,d)=>n+(d.eleves||[]).length,0);
+const equipes=()=>ofAct('defis').sort((a,b)=>(a.t||0)-(b.t||0));
+const letterOf=id=>Object.keys(lettres).find(k=>lettres[k]===id)||'';
+const teamAt=L=>inscr.find(d=>d.id===lettres[L]);
+const used=()=>{const m=new Map();inscr.forEach(d=>(d.eleves||[]).forEach(e=>m.set(norm(e.nom)+'|'+norm(e.prenom),d)));return m};
+
+function left(a){if(!a.cap)return null;return a.equipe?a.cap-equipes().length:a.cap+(a.attente||0)-nbEleves(a.id)}
+function lab(a){const l=left(a);if(l===null)return 'Places libres';if(l<=0)return 'Complet';
+if(a.equipe)return `${l} équipe${l>1?'s':''} possible${l>1?'s':''}`;
+const n=nbEleves(a.id);if(a.attente&&n>=a.cap)return `Liste d’attente : ${l} place${l>1?'s':''}`;
+const r=a.cap-n;return `${r} place${r>1?'s':''} restante${r>1?'s':''}`}
+
+/* ---------- RENDU ---------- */
+function render(){
+const app=$('#app');
+if(S.admin){app.innerHTML=renderAdmin();$('#foot').innerHTML='<button data-a="quit">Quitter l’espace enseignant</button>';return}
+if(S.ref){app.innerHTML=renderRef();$('#foot').innerHTML='<button data-a="quit">Quitter l’espace référents</button>';return}
+$('#foot').innerHTML='<button data-a="pin">Espace enseignant</button> · <button data-a="pinref">Référents d’ateliers</button>';
+if(!db){app.innerHTML=`<h2>Connexion à la liste impossible</h2><p>Les inscriptions sont partagées entre les tablettes : vérifie la connexion internet et le fichier firebase-config.js.</p>`;return}
+if(!loaded){app.innerHTML='<p>Chargement des inscriptions…</p>';return}
+if(!ouvert()){app.innerHTML='<div class="ok"><h2>Les inscriptions sont closes</h2><p>Rapproche-toi de ton professeur principal.</p></div>';return}
+if(S.view==='ok')return app.innerHTML=renderOk();
+if(S.view==='form')return app.innerHTML=renderForm();
+app.innerHTML=`<p class="step">Étape 1 sur 2</p><h2>Quelle activité choisis-tu&nbsp;?</h2><div class="tiles">${ACTS.map(a=>{
+const l=left(a),full=l!==null&&l<=0,low=l!==null&&(l<=3||(a.attente&&nbEleves(a.id)>=a.cap));
+return `<button class="tile" data-a="pick" data-id="${a.id}" ${full?'disabled':''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[a.id]}</svg><b>${a.nom}</b><span>${a.sous}</span><em class="${low?'low':''}">${lab(a)}</em></button>`}).join('')}</div>`;
+}
+function selClasses(name,val){return `<select name="${name}" required><option value="">—</option>${classes().map(c=>`<option ${c===val?'selected':''}>${esc(c)}</option>`).join('')}</select>`}
+function renderForm(){
+const a=ACTS.find(x=>x.id===S.act),d=S.draft;
+const solo=!a.equipe;
+let body='';
+if(a.equipe)body=`<label>Nom de l’équipe<input name="equipe" maxlength="30" value="${esc(d.equipe)}" required></label>`;
+body+=d.m.map((m,i)=>slotHtml(i,solo?'Qui es-tu ?':`Élève ${i+1}${i>3?' (facultatif)':''}`)).join('');
+if(a.id==='bricolage')body+=`<div><p class="step" style="margin-bottom:8px">Tu préfères aider en…</p><div class="seg"><label><input type="radio" name="niveau" value="6e" ${d.niveau!=='5e'&&d.niveau!=='indif'?'checked':''}> 6e</label><label><input type="radio" name="niveau" value="5e" ${d.niveau==='5e'?'checked':''}> 5e</label><label><input type="radio" name="niveau" value="indif" ${d.niveau==='indif'?'checked':''}> Peu importe</label></div></div>`;
+const l=left(a),n=nbEleves(a.id);
+let info='';
+if(l!==null){if(a.equipe)info=`Encore ${l} équipe(s) possible(s) sur 25.`;else if(a.attente&&n>=a.cap)info=`Les ${a.cap} places sont prises : tu seras inscrit(e) sur la liste d’attente (${l} place(s) d’attente restante(s)).`;else info=`Encore ${a.cap-n} place(s) sur ${a.cap}.`}
+return `<p class="step">Étape 2 sur 2</p><h2>${a.nom}</h2>${info?`<p class="note" style="margin:-10px 0 16px">${info}</p>`:''}
+<form id="f" novalidate autocomplete="off">${body}${S.err?`<div class="err" role="alert">${esc(S.err)}</div>`:''}
+<div class="btns"><button class="b" type="submit" ${S.busy?'disabled':''}>${S.busy?'Envoi…':'Valider mon inscription'}</button><button class="b ghost" type="button" data-a="back">Changer d’activité</button></div></form>`;
+}
+const isManual=m=>m.manual||!eleves.length;
+function slotHtml(i,legend){
+const m=S.draft.m[i]||{};let inner;
+if(isManual(m))inner=`<div class="row3"><label>Nom<input name="nom${i}" value="${esc(m.nom)}"></label><label>Prénom<input name="prenom${i}" value="${esc(m.prenom)}"></label><label>Classe${selClasses('classe'+i,m.classe).replace(' required','')}</label></div>${eleves.length?`<button type="button" class="lnk" data-a="unmanual" data-i="${i}">Revenir à la recherche dans la liste</button>`:''}`;
+else if(m.nom)inner=`<div class="pick"><span><b>${esc(m.prenom)} ${esc(m.nom)}</b> · ${esc(m.classe)}</span><button type="button" class="b sm ghost" data-a="unpick" data-i="${i}">Changer</button></div>`;
+else inner=`<input data-s="${i}" value="${esc(m.q)}" placeholder="Tape le prénom ou le nom…" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="${esc(legend)}"><div class="sug" id="sug${i}">${sugHtml(i,m.q)}</div>`;
+return `<fieldset class="mem"><legend>${esc(legend)}</legend>${inner}</fieldset>`;
+}
+function sugHtml(i,q){
+if(!String(q||'').trim())return '';
+const u=used(),chosen=new Set(S.draft.m.filter((x,j)=>j!==i&&x.nom).map(keyOf));
+const r=matches(q);
+if(!r.length)return `<p class="note">Personne ne correspond. Vérifie l’orthographe ou <button type="button" class="lnk" data-a="manual" data-i="${i}">inscris-toi à la main</button>.</p>`;
+return r.map(e=>{const k=keyOf(e),t=u.has(k),c=chosen.has(k);return `<button type="button" data-a="choose" data-i="${i}" data-k="${esc(k)}" ${t||c?'disabled':''}><b>${esc(e.prenom)} ${esc(e.nom)}</b><span>${esc(e.classe)}${t?' · déjà inscrit(e)':c?' · déjà dans l’équipe':''}</span></button>`}).join('')+`<button type="button" class="lnk" data-a="manual" data-i="${i}">Je ne suis pas dans la liste</button>`;
+}
+function syncDraft(){
+const f=$('#f');if(!f||!S.draft)return;const fd=new FormData(f);
+if(f.elements.equipe)S.draft.equipe=f.elements.equipe.value;
+const nv=fd.get('niveau');if(nv)S.draft.niveau=nv;
+S.draft.m.forEach((m,i)=>{if(isManual(m)){m.nom=String(fd.get('nom'+i)||'');m.prenom=String(fd.get('prenom'+i)||'');m.classe=String(fd.get('classe'+i)||'')}else if(!m.nom){const s=f.querySelector(`[data-s="${i}"]`);if(s)m.q=s.value}});
+}
+function renderOk(){
+const o=S.ok;
+return `<div class="ok"><div class="check"><svg width="54" height="54" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+<h2>${o.attente?'Tu es sur liste d’attente':'C’est noté&nbsp;!'}</h2><p>${esc(o.qui)} — <b>${esc(o.act)}</b>${o.attente?`<br>Position n°${o.attente}. Ton professeur te préviendra si une place se libère.`:''}${o.team?'<br>Votre lettre d’équipe et votre parcours seront affichés avant l’après-midi.':''}</p>
+<button class="b" data-a="next">Élève suivant</button><p class="note">Retour automatique dans quelques secondes.</p></div>`;
+}
+
+/* ---------- ADMIN ---------- */
+function renderAdmin(){
+const T=[['inscriptions','Inscriptions'],['nonins','Non inscrits'],['planning','Planning des défis'],['parcours','Fiches équipes'],['resultats','Résultats'],['reglages','Réglages'],['installer','Installer l’appli']];
+let h=`<h2>Espace enseignant</h2><div class="tabs">${T.map(([k,v])=>`<button data-a="tab" data-id="${k}" aria-current="${S.tab===k}">${v}</button>`).join('')}</div>`;
+if(!loaded)return h+'<p>Chargement…</p>';
+if(S.tab==='inscriptions')h+=admInscr();
+if(S.tab==='nonins')h+=admNonIns();
+if(S.tab==='planning')h+=admPlanning();
+if(S.tab==='parcours')h+=admParcours();
+if(S.tab==='resultats')h+=admResultats();
+if(S.tab==='reglages')h+=admReglages();
+if(S.tab==='installer'){h+=admInstaller();setTimeout(setupInstall,0)}
+return h;
+}
+function admInscr(){
+const tot=inscr.reduce((n,d)=>n+(d.eleves||[]).length,0);
+let h=`<p><b>${tot}</b> élève${tot>1?'s':''} inscrit${tot>1?'s':''}. <button class="b sm ghost" data-a="csv">Télécharger la liste (CSV)</button> <button class="b sm ghost" data-a="copy">Copier la liste</button></p><div class="grid2">`;
+for(const a of ACTS){
+const docs=ofAct(a.id).sort((x,y)=>(x.t||0)-(y.t||0));
+const ne=nbEleves(a.id);
+const n=a.equipe?`${docs.length} équipe(s) · ${ne} élèves`:a.attente?`${Math.min(ne,a.cap)} / ${a.cap} élèves${ne>a.cap?` + ${ne-a.cap} en attente`:''}`:`${ne}${a.cap?' / '+a.cap:''} élèves`;
+h+=`<div class="box"><h3>${a.nom}<small>${n}</small></h3><ul class="list">`;
+if(!docs.length)h+='<li><span class="note" style="margin:0">Personne pour l’instant.</span></li>';
+for(const d of docs){
+if(a.equipe){const L=letterOf(d.id);h+=`<li><div><div class="cell">${L?`<span class="tag">${L}</span>`:''}<b>${esc(d.equipe)}</b>${d.test?' <span class="wt">test</span>':''}</div><span class="note" style="margin:0">${(d.eleves||[]).map(e=>esc(e.prenom+' '+e.nom+' ('+e.classe+')')).join(', ')}</span></div><button class="x" data-a="del" data-id="${esc(d.id)}" aria-label="Supprimer">✕</button></li>`}
+else{const e=(d.eleves||[])[0]||{},w=attentePos(d);h+=`<li${w?' class="wait"':''}><span>${w?`<span class="wt">Attente ${w}</span> `:''}${esc(e.nom)} ${esc(e.prenom)} · ${esc(e.classe)}${e.hors?' <span class="note">(hors liste)</span>':''}${d.niveau?` · <span class="note">${d.niveau==='indif'?'6e ou 5e':esc(d.niveau)}</span>`:''}</span><button class="x" data-a="del" data-id="${esc(d.id)}" aria-label="Supprimer">✕</button></li>`}
+}
+h+='</ul></div>';
+}
+h+='</div><h3 style="margin:24px 0 8px;font-size:22px">Par classe</h3><div class="scroll"><table><thead><tr><th>Classe</th>'+ACTS.map(a=>`<th class="n">${a.nom}</th>`).join('')+'<th class="n">Total</th></tr></thead><tbody>';
+const cls=[...new Set([...classes(),...inscr.flatMap(d=>(d.eleves||[]).map(e=>String(e.classe)))])];
+for(const c of cls){let t=0;h+=`<tr><td>${esc(c)}</td>`+ACTS.map(a=>{const n=ofAct(a.id).reduce((k,d)=>k+(d.eleves||[]).filter(e=>e.classe===c).length,0);t+=n;return `<td class="n">${n||''}</td>`}).join('')+`<td class="n"><b>${t}</b></td></tr>`}
+return h+'</tbody></table></div>';
+}
+function admNonIns(){
+if(!eleves.length)return '<p>Ajoute d’abord la liste des élèves dans l’onglet Réglages.</p>';
+const u=used(),non=eleves.filter(e=>!u.has(keyOf(e)));
+let h=`<p><b>${non.length}</b> élève${non.length>1?'s':''} non inscrit${non.length>1?'s':''} sur ${eleves.length}. <button class="b sm ghost" data-a="copynon">Copier la liste</button></p><div class="grid2">`;
+for(const c of classes()){const all=eleves.filter(e=>e.classe===c),nc=non.filter(e=>e.classe===c).sort((a,b)=>a.nom.localeCompare(b.nom,'fr'));
+h+=`<div class="box"><h3>${esc(c)}<small>${nc.length} / ${all.length} non inscrit(s)</small></h3><ul class="list">${nc.length?nc.map(e=>`<li><span>${esc(e.nom)} ${esc(e.prenom)}</span></li>`).join(''):'<li><span class="note" style="margin:0">Toute la classe est inscrite ✓</span></li>'}</ul></div>`}
+return h+'</div>';
+}
+function repeatsNote(){const m={};CR.forEach((c,s)=>AT.forEach((a,ai)=>{if(a.libre)return;const g=ROT[s].map(r=>r[ai]).filter(L=>teamAt(L));for(let x=0;x<g.length;x++)for(let y=x+1;y<g.length;y++){const k=g[x]+g[y];m[k]=(m[k]||0)+1}}));
+const rep=Object.entries(m).filter(([k,v])=>v>1);if(!Object.keys(m).length)return '';
+return rep.length?`<b>Avec les équipes actuelles : ${rep.length} paire(s) se rencontrent plus d’une fois sur les ateliers notés (${rep.map(([k,v])=>k[0]+'–'+k[1]+' ×'+v).join(', ')}).</b>`:'<b>Avec les équipes actuelles : aucune rencontre en double sur les ateliers notés.</b>'}
+function admPlanning(){
+const eq=equipes(),sans=eq.filter(d=>!letterOf(d.id));
+let h=`<p>${eq.length} équipe(s) inscrite(s) sur 25. ${sans.length?`<b>${sans.length} sans lettre.</b>`:'Toutes les équipes ont une lettre.'}</p>
+<div class="btns" style="margin-bottom:18px"><button class="b" data-a="assign">${Object.keys(lettres).length?'Compléter les lettres':'Attribuer les lettres'}</button><button class="b ghost" data-a="redraw">Nouveau tirage au sort</button></div>
+<p class="note" style="margin-bottom:18px">Chaque équipe passe sur les 5 ateliers. L’atelier Photos ne rapporte pas de points : les rencontres répétées y sont placées en priorité. Jusqu’à 20 équipes (lettres A à T), aucune équipe n’en recroise une autre. Au-delà, quelques rencontres répétées restent inévitables sur les ateliers notés. ${repeatsNote()}</p>`;
+CR.forEach((c,s)=>{h+=`<div class="slot"><h3>Temps ${s+1} <span>${c}</span></h3><div class="scroll"><table><thead><tr>${AT.map(a=>`<th>${a.nom}<br><span style="font-weight:400">${a.salle}</span></th>`).join('')}</tr></thead><tbody><tr>`+
+AT.map((a,ai)=>`<td>${ROT[s].map(r=>r[ai]).map(L=>{const t=teamAt(L);return t?`<div class="cell"><span class="tag">${L}</span>${esc(t.equipe)}</div>`:''}).join('')||'<span class="note">—</span>'}</td>`).join('')+'</tr></tbody></table></div></div>'});
+h+=`<div class="box"><h3>Fin d’après-midi</h3><p class="note" style="margin-top:6px">15h45 : retour au point de rendez-vous, puis annonce du classement depuis l’onglet Résultats (horaire de fin à ajuster).</p></div>`;
+return h;
+}
+function parcoursDe(L){return CR.map((c,s)=>{const row=ROT[s].find(r=>r.includes(L));return {c,a:AT[row.indexOf(L)]}})}
+function admParcours(){
+const Ls=LET.filter(L=>teamAt(L));
+if(!Ls.length)return '<p>Attribue d’abord les lettres dans l’onglet Planning des défis.</p>';
+return `<p class="note" style="margin:0 0 14px">Une fiche par équipe : à afficher ou à photographier pour chaque capitaine.</p><div class="cards">`+Ls.map(L=>{const t=teamAt(L);return `<div class="rc"><header><span class="tag">${L}</span><div><b>${esc(t.equipe)}</b><div class="note" style="margin:0">${(t.eleves||[]).map(e=>esc(e.prenom+' '+e.nom.charAt(0)+'.')).join(', ')}</div></div></header><ol>${parcoursDe(L).map(p=>`<li><b>${p.c.replace(' – ','-')}</b><span>${p.a.nom}</span><span>${p.a.salle}</span></li>`).join('')}</ol></div>`}).join('')+'</div>';
+}
+function slotOf(L,ai){return ROT.findIndex(sl=>sl.some(r=>r[ai]===L))}
+function totals(){
+const rows=LET.filter(L=>teamAt(L)).map(L=>{const pts=AT.map((a,ai)=>{if(a.libre)return null;const o=(clsm[a.id+'-'+slotOf(L,ai)]||{}).ordre||[];const i=o.indexOf(L);return i>=0?PTS[i+1]||0:0});return {L,t:teamAt(L),pts,tot:pts.reduce((x,y)=>x+(y||0),0)}});
+rows.sort((a,b)=>b.tot-a.tot||a.L.localeCompare(b.L));
+rows.forEach(r=>r.rang=1+rows.filter(o=>o.tot>r.tot).length);
+return rows;
+}
+function curSlot(){const d=new Date(),m=d.getHours()*60+d.getMinutes();return m<START[0]?0:Math.min(4,Math.floor((m-START[0])/20))}
+function rankWidget(){
+if(!LET.some(L=>teamAt(L)))return '<p>Les lettres des équipes ne sont pas encore attribuées (onglet Planning des défis de l’espace enseignant).</p>';
+if(S.slot==null)S.slot=curSlot();
+if(!ATP().some(a=>a.id===S.atel))S.atel=ATP()[0].id;
+const ai=AT.findIndex(a=>a.id===S.atel),at=AT[ai],key=at.id+'-'+S.slot;
+const teams=ROT[S.slot].map(r=>r[ai]).filter(L=>teamAt(L));
+const saved=(clsm[key]||{}).ordre||[];
+if(!S.ord||S.ord.key!==key||!S.ord.dirty)S.ord={key,list:saved.filter(L=>teams.includes(L)),dirty:false};
+const list=S.ord.list,rest=teams.filter(L=>!list.includes(L)),done=!!clsm[key];
+let h=`<p class="step" style="margin-bottom:8px">Atelier</p><div class="chips">${ATP().map(a=>`<button data-a="atel" data-id="${a.id}" aria-pressed="${S.atel===a.id}">${a.nom} · ${a.salle}</button>`).join('')}</div><p class="note" style="margin:-6px 0 12px">L’atelier Photos d’équipe ne donne pas de points : rien à saisir.</p>
+<p class="step" style="margin-bottom:8px">Période</p><div class="chips">${CR.map((c,s)=>`<button data-a="slot" data-id="${s}" aria-pressed="${S.slot===s}">${clsm[at.id+'-'+s]?'✓ ':''}Temps ${s+1} · ${c}</button>`).join('')}</div>`;
+h+=`<div class="box rank"><h3>${at.nom} — Temps ${S.slot+1}<small>${done&&!S.ord.dirty?'Classement enregistré ✓':S.ord.dirty?'Pas encore validé':'À compléter'}</small></h3>`;
+if(!teams.length)return h+'<p class="note">Aucune équipe sur cette période.</p></div>';
+if(rest.length)h+=`<p class="note">Touche les équipes dans l’ordre d’arrivée, de la 1re à la dernière.</p><div class="pool">${rest.map(L=>`<button data-a="rk" data-l="${L}"><span class="tag">${L}</span>${esc(teamAt(L).equipe)}</button>`).join('')}</div>`;
+if(list.length)h+=`<ol class="podium">${list.map((L,i)=>`<li><span class="pl">${PLACE(i+1)}</span><span class="cell"><span class="tag">${L}</span>${esc(teamAt(L).equipe)}</span><b class="pts">${PTS[i+1]||0} pts</b><span class="mv"><button data-a="up" data-i="${i}" aria-label="Monter" ${i?'':'disabled'}>↑</button><button data-a="down" data-i="${i}" aria-label="Descendre" ${i<list.length-1?'':'disabled'}>↓</button><button data-a="unrk" data-i="${i}" aria-label="Retirer">✕</button></span></li>`).join('')}</ol>`;
+h+=`<div class="btns"><button class="b" data-a="valid" ${rest.length||!S.ord.dirty?'disabled':''}>Valider le classement</button>${list.length?'<button class="b ghost" data-a="rkreset">Recommencer</button>':''}</div>${S.err?`<div class="err" style="margin-top:10px">${esc(S.err)}</div>`:''}</div>`;
+return h;
+}
+const DUR=15;
+function nowMin(){const d=new Date(Date.now()+(S.sim||0));return d.getHours()*60+d.getMinutes()+d.getSeconds()/60}
+const JOUR=[2026,11,18];
+function dayDiff(){const d=new Date(Date.now()+(S.sim||0)),a=new Date(d.getFullYear(),d.getMonth(),d.getDate()),b=new Date(JOUR[0],JOUR[1],JOUR[2]);return Math.round((b-a)/864e5)}
+function phase(){const dd=dayDiff();if(dd>0)return {k:'jour',dd};if(dd<0)return {k:'fin'};const m=nowMin();for(let s=0;s<5;s++){const a=START[s],b=a+DUR;if(m<a)return {k:s?'pause':'avant',s,rest:(a-m)*60};if(m<b)return {k:'atelier',s,rest:(b-m)*60}}return {k:'fin'}}
+function fmt(x){x=Math.max(0,Math.ceil(x));return String(Math.floor(x/60)).padStart(2,'0')+':'+String(x%60).padStart(2,'0')}
+function tick(){
+const el=$('#chrono');
+if(!el||!S.ref||S.admin){document.body.classList.remove('alerte');return}
+const p=phase(),al=p.k==='atelier'&&p.rest<=120;
+let lab,big='',sub;
+if(p.k==='jour'){lab='Après-midi de Noël';big=p.dd===1?'Demain':'J-'+p.dd;sub='vendredi 18 décembre, début des ateliers à 14h10'}
+else if(p.k==='avant'){lab='Avant le début';big=fmt(p.rest);sub='avant le Temps 1 (14h10)'}
+else if(p.k==='pause'){lab=`Rotation avant le Temps ${p.s+1}`;big=fmt(p.rest);sub=`les équipes changent d’atelier · début à ${CR[p.s].split(' – ')[0]}`}
+else if(p.k==='atelier'){lab=`Temps ${p.s+1} · ${CR[p.s]}`;big=fmt(p.rest);sub=al?'Plus que 2 minutes : termine ton atelier !':'avant la fin de l’atelier'}
+else{lab='Ateliers terminés';big='✓';sub='pense à valider tes classements'}
+el.innerHTML=`<span class="lab">${lab}</span><span class="big">${big}</span><span class="sub">${sub}</span>${p.k==='atelier'?`<span class="bar"><i style="width:${(100*(1-p.rest/(DUR*60))).toFixed(1)}%"></i></span>`:''}`;
+document.body.classList.toggle('alerte',al);
+}
+setInterval(tick,1000);
+function renderRef(){
+setTimeout(tick,0);
+return `<div id="chrono" class="chrono" role="timer" aria-live="off"></div><p class="note" style="margin:-6px 0 18px;text-align:center">${S.sim?'<b>Mode test.</b> <button class="lnk" data-a="sim0">Revenir à l’heure réelle</button>':'<button class="lnk" data-a="sim">Tester l’alerte des 2 minutes</button>'}</p><h2>Classement des ateliers</h2><p class="note" style="margin:-10px 0 16px">Barème : 1er = 10 pts, 2e = 5, 3e = 3, 4e = 2, 5e = 1.</p>`+(loaded?rankWidget():'<p>Chargement…</p>');
+}
+function admResultats(){
+if(!LET.some(L=>teamAt(L)))return '<p>Attribue d’abord les lettres dans l’onglet Planning des défis.</p>';
+let h=`<h3 style="margin:0 0 8px;font-size:22px">Avancement</h3><div class="scroll"><table><thead><tr><th>Atelier</th>${CR.map((c,s)=>`<th class="n">T${s+1}</th>`).join('')}</tr></thead><tbody>${ATP().map(a=>`<tr><td>${a.nom}</td>${CR.map((c,s)=>`<td class="n">${clsm[a.id+'-'+s]?'✓':'·'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+h+='<h3 style="margin:26px 0 8px;font-size:24px">Classement général</h3><div class="scroll"><table><thead><tr><th class="n">Rang</th><th>Équipe</th>'+ATP().map(a=>`<th class="n">${a.nom}</th>`).join('')+'<th class="n">Total</th></tr></thead><tbody>'+
+totals().map(r=>`<tr><td class="n"><b>${r.rang}</b></td><td><span class="cell"><span class="tag">${r.L}</span>${esc(r.t.equipe)}</span></td>${r.pts.filter(p=>p!==null).map(p=>`<td class="n">${p||''}</td>`).join('')}<td class="n"><b>${r.tot}</b></td></tr>`).join('')+'</tbody></table></div>';
+h+='<h3 style="margin:26px 0 8px;font-size:22px">Saisir ou corriger un classement</h3>'+rankWidget();
+return h;
+}
+function admReglages(){
+return `<form id="rg" style="max-width:620px"><label>Liste des élèves (${eleves.length} élèves, classes ${esc(classes().join(', '))})<textarea name="liste" rows="6" placeholder="Pour remplacer la liste : copie les colonnes Nom, Prénom, Classe depuis Excel et colle-les ici."></textarea></label>
+<div class="seg"><label><input type="radio" name="ouvert" value="1" ${ouvert()?'checked':''}> Inscriptions ouvertes</label><label><input type="radio" name="ouvert" value="0" ${!ouvert()?'checked':''}> Closes</label></div>
+<div class="btns"><button class="b" type="submit">Enregistrer</button></div>${S.err?`<div class="err">${esc(S.err)}</div>`:''}</form>
+<p class="note" style="margin-top:18px">Code de l’espace enseignant : ${PIN} · code des référents d’ateliers : ${PIN_REF}. Ce code évite seulement que les élèves ouvrent cet espace sur la tablette ; ce n’est pas une protection forte.</p>
+<div class="btns" style="margin-top:18px"><button class="b red" data-a="reset">Effacer tous les classements d’ateliers</button>${inscr.some(d=>d.test)?'<button class="b red" data-a="purge">Supprimer les données de test</button>':''}</div>`;
+}
+
+/* ---------- MODALES ---------- */
+function ask(msg,withInput){return new Promise(res=>{
+$('#modal').innerHTML=`<div class="modal"><div class="panel"><p style="margin-top:0;font-weight:700">${esc(msg)}</p>${withInput?'<input id="mi" type="password" inputmode="numeric" autocomplete="off">':''}<div class="btns"><button class="b" id="my">${withInput?'Entrer':'Confirmer'}</button><button class="b ghost" id="mn">Annuler</button></div></div></div>`;
+const done=v=>{$('#modal').innerHTML='';res(v)};
+$('#my').onclick=()=>done(withInput?$('#mi').value:true);$('#mn').onclick=()=>done(false);
+if(withInput){$('#mi').focus();$('#mi').onkeydown=e=>{if(e.key==='Enter')done($('#mi').value)}}
+})}
+
+/* ---------- ÉCRITURES ---------- */
+async function withLock(key,fn){
+const ref=db.doc('verrous/'+key);let r={acquired:false};
+for(let i=0;i<8&&!r.acquired;i++){try{r=await ref.acquire({holder:tabId,ttlMs:6000})}catch(e){r={acquired:false}}if(!r.acquired)await sleep(500+Math.random()*500)}
+if(!r.acquired)throw new Error('Beaucoup d’inscriptions en même temps : réessaie dans un instant.');
+return fn();
+}
+function readForm(){
+syncDraft();
+const a=ACTS.find(x=>x.id===S.act),d=S.draft,m=[];
+d.m.forEach((x,i)=>{const who=a.equipe?`l’élève ${i+1}`:'toi';
+if(isManual(x)){const e={nom:String(x.nom||'').trim().toUpperCase(),prenom:cap1(x.prenom),classe:String(x.classe||'').trim(),hors:true};
+if(!e.nom&&!e.prenom&&!e.classe)return;if(!e.nom||!e.prenom||!e.classe)throw new Error(`Complète le nom, le prénom et la classe pour ${who}.`);
+const inList=eleves.find(y=>keyOf(y)===keyOf(e));if(inList){m.push({nom:inList.nom,prenom:inList.prenom,classe:inList.classe})}else m.push(e)}
+else if(x.nom)m.push({nom:x.nom,prenom:x.prenom,classe:String(x.classe)});
+else if(String(x.q||'').trim())throw new Error(`Pour ${who} : touche le bon nom dans la liste proposée.`)});
+const equipe=String(d.equipe||'').trim();
+if(a.equipe){if(!equipe)throw new Error('Donne un nom à ton équipe.');if(m.length<4)throw new Error('Une équipe compte au moins 4 élèves.')}
+else if(!m.length)throw new Error('Cherche ton nom et touche-le dans la liste.');
+const seen=new Set();for(const e of m){const k=keyOf(e);if(seen.has(k))throw new Error(`${e.prenom} ${e.nom} apparaît deux fois.`);seen.add(k)}
+return {a,m,equipe,niveau:a.id==='bricolage'?(d.niveau||'6e'):''};
+}
+async function submit(f){
+let v;try{v=readForm()}catch(e){S.err=e.message;render();return}
+S.busy=true;S.err='';render();
+let wait=0;
+try{
+await withLock(v.a.id,async()=>{
+const snap=await db.collection('inscriptions').get();
+const all=snap.docs.filter(d=>d.exists).map(d=>({id:d.id,...d.data()}));
+const u=new Map();all.forEach(d=>(d.eleves||[]).forEach(e=>u.set(norm(e.nom)+'|'+norm(e.prenom),d)));
+for(const e of v.m){const d=u.get(norm(e.nom)+'|'+norm(e.prenom));if(d){const an=(ACTS.find(x=>x.id===d.activite)||{}).nom||d.activite;throw new Error(`${e.prenom} ${e.nom} est déjà inscrit(e) : ${an}. Demande à un professeur pour changer.`)}}
+const mine=all.filter(d=>d.activite===v.a.id);
+if(v.a.equipe){if(mine.length>=v.a.cap)throw new Error('Les 25 équipes sont déjà inscrites.');if(mine.some(d=>norm(d.equipe)===norm(v.equipe)))throw new Error('Ce nom d’équipe est déjà pris.')}
+else if(v.a.cap){const n=mine.reduce((k,d)=>k+(d.eleves||[]).length,0);if(n>=v.a.cap+(v.a.attente||0))throw new Error('Désolé, cette activité vient d’être complète. Choisis-en une autre.');if(v.a.attente&&n>=v.a.cap)wait=n-v.a.cap+1}
+const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const doc={activite:v.a.id,eleves:v.m,t:Date.now()};if(v.a.equipe)doc.equipe=v.equipe.slice(0,30);if(v.niveau)doc.niveau=v.niveau;
+await db.collection('inscriptions').doc(id).set(doc);
+});
+S.ok={qui:v.a.equipe?'Équipe « '+v.equipe+' »':v.m[0].prenom+' '+v.m[0].nom,act:v.a.nom,team:!!v.a.equipe,attente:wait};
+S.view='ok';S.draft=null;clearTimeout(timer);timer=setTimeout(reset,9000);
+}catch(e){S.err=e&&e.message?e.message:(e&&e.code==='invalid_argument'?'Cette tablette ne peut pas enregistrer : vérifie le compte connecté (règles Firebase).':'Enregistrement impossible, réessaie.')}
+S.busy=false;render();
+}
+function reset(){clearTimeout(timer);S.view='choix';S.act=null;S.err='';S.draft=null;S.ok=null;render()}
+async function setLettres(map){await db.doc('orga/lettres').set({map})}
+function assign(redraw){
+const eq=equipes();let map=redraw?{}:{...lettres};
+for(const k of Object.keys(map))if(!eq.some(d=>d.id===map[k]))delete map[k];
+let todo=eq.filter(d=>!Object.values(map).includes(d.id));
+if(redraw)todo=todo.map(d=>[Math.random(),d]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+for(const d of todo){const L=LET.find(l=>!map[l]);if(L)map[L]=d.id}
+// tassement : garder les lettres contiguës A, B, C…
+const ids=LET.filter(l=>map[l]).map(l=>map[l]);const out={};ids.forEach((id,i)=>out[LET[i]]=id);
+return setLettres(out);
+}
+function csvRows(){
+const r=[['Activité','Statut','Équipe','Lettre','Nom','Prénom','Classe','Niveau']];
+for(const a of ACTS)for(const d of ofAct(a.id).sort((x,y)=>(x.t||0)-(y.t||0)))for(const e of d.eleves||[])r.push([a.nom,attentePos(d)?'Attente '+attentePos(d):'Inscrit',d.equipe||'',a.equipe?letterOf(d.id):'',e.nom,e.prenom,e.classe,d.niveau==='indif'?'6e ou 5e':(d.niveau||'')]);
+return r;
+}
+
+/* ---------- ÉVÉNEMENTS ---------- */
+document.addEventListener('click',async ev=>{
+const b=ev.target.closest('[data-a]');if(!b||b.tagName==='SELECT')return;
+const a=b.dataset.a,id=b.dataset.id;
+if(a==='pick'){const ac=ACTS.find(x=>x.id===id);S.act=id;S.view='form';S.err='';S.draft={equipe:'',niveau:'6e',m:Array.from({length:ac.equipe?6:1},()=>({}))};render();const i=$('#f input');if(i)i.focus()}
+if(a==='choose'){syncDraft();const i=+b.dataset.i,e=eleves.find(x=>keyOf(x)===b.dataset.k);if(!e)return;S.draft.m[i]={nom:e.nom,prenom:e.prenom,classe:e.classe};S.err='';render();const nx=$('#f [data-s]');if(nx)nx.focus()}
+if(a==='unpick'||a==='unmanual'){syncDraft();const i=+b.dataset.i;S.draft.m[i]={};render();const s=$(`#f [data-s="${i}"]`);if(s)s.focus()}
+if(a==='manual'){syncDraft();const i=+b.dataset.i,q=String(S.draft.m[i].q||'').trim().split(/\s+/);S.draft.m[i]={manual:true,prenom:cap1(q[0]||''),nom:(q.slice(1).join(' ')||'').toUpperCase()};render()}
+if(a==='copynon'){const u=used();try{await navigator.clipboard.writeText(eleves.filter(e=>!u.has(keyOf(e))).map(e=>[e.classe,e.nom,e.prenom].join('\t')).join('\n'));b.textContent='Copié ✓'}catch(x){b.textContent='Copie refusée'}}
+if(a==='back'){S.view='choix';S.err='';render()}
+if(a==='next')reset();
+if(a==='pin'){const v=await ask('Code enseignant',true);if(v===PIN){S.admin=true;S.err='';render()}else if(v!==false){await ask('Code incorrect.')}}
+if(a==='quit'){S.admin=false;S.ref=false;S.sim=0;document.body.classList.remove('alerte');S.ord=null;reset()}
+if(a==='pinref'){const v=await ask('Code des référents d’ateliers',true);if(v===PIN_REF||v===PIN){S.ref=true;S.err='';S.slot=null;render()}else if(v!==false){await ask('Code incorrect.')}}
+if(a==='sim'){const d=new Date();d.setFullYear(JOUR[0],JOUR[1],JOUR[2]);d.setHours(14,25,0,0);S.sim=d.getTime()-130000-Date.now();render()}
+if(a==='sim0'){S.sim=0;render()}
+if(a==='slot'){S.slot=+id;S.err='';render()}
+if(a==='rk'&&S.ord){S.ord.list.push(b.dataset.l);S.ord.dirty=true;render()}
+if(a==='unrk'&&S.ord){S.ord.list.splice(+b.dataset.i,1);S.ord.dirty=true;render()}
+if((a==='up'||a==='down')&&S.ord){const i=+b.dataset.i,j=a==='up'?i-1:i+1,l=S.ord.list;[l[i],l[j]]=[l[j],l[i]];S.ord.dirty=true;render()}
+if(a==='rkreset'&&S.ord){S.ord.list=[];S.ord.dirty=true;render()}
+if(a==='valid'&&S.ord){const k=S.ord.key,o=[...S.ord.list];try{await db.doc('classements/'+k).set({ordre:o,t:Date.now()});clsm={...clsm,[k]:{ordre:o}};S.ord.dirty=false;S.err=''}catch(x){S.err='Classement non enregistré : vérifie la connexion et le compte connecté.'}render()}
+if(a==='copyurl'){try{await navigator.clipboard.writeText(URL_APP);b.textContent='Lien copié ✓'}catch(x){b.textContent='Copie refusée'}}
+if(a==='install'&&desk){desk.install.request().then(()=>setupInstall()).catch(()=>{})}
+if(a==='openapp'&&desk&&desk.install.open){desk.install.open().catch(()=>{})}
+if(a==='tab'){S.tab=id;S.err='';render()}
+if(a==='atel'){S.atel=id;S.err='';render()}
+if(a==='del'){const d=inscr.find(x=>x.id===id);if(!d)return;const lab=d.equipe?'l’équipe « '+d.equipe+' »':((d.eleves||[])[0]||{}).prenom+' '+((d.eleves||[])[0]||{}).nom;
+if(await ask('Supprimer l’inscription de '+lab+' ?')){try{await db.doc('inscriptions/'+id).delete();const L=letterOf(id);if(L){const m={...lettres};delete m[L];await setLettres(m)}}catch(e){await ask('Suppression impossible.')}}}
+if(a==='assign')assign(false).catch(()=>ask('Enregistrement impossible.'));
+if(a==='redraw'&&await ask('Refaire le tirage au sort de toutes les lettres ? Les fiches déjà affichées ne seront plus valables.'))assign(true).catch(()=>ask('Enregistrement impossible.'));
+if(a==='purge'&&await ask('Supprimer toutes les équipes de test, leurs lettres et tous les classements d’ateliers ?')){try{const ids=inscr.filter(d=>d.test).map(d=>d.id);for(const id of ids)await db.doc('inscriptions/'+id).delete();const m={};for(const L of Object.keys(lettres))if(!ids.includes(lettres[L]))m[L]=lettres[L];await setLettres(m);for(const k of Object.keys(clsm))await db.doc('classements/'+k).delete();S.ord=null;await ask('Données de test supprimées.')}catch(x){await ask('Suppression incomplète, réessaie.')}render()}
+if(a==='reset'&&await ask('Effacer tous les classements d’ateliers ?')){for(const k of Object.keys(clsm)){try{await db.doc('classements/'+k).delete()}catch(x){}}S.ord=null;render()}
+if(a==='csv'){const txt='﻿'+csvRows().map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(';')).join('\r\n');
+if(!dl){await ask('Le téléchargement n’est pas disponible ici : utilise « Copier la liste ».');return}
+try{await dl.save({filename:'inscriptions-apres-midi-noel.csv',data:new Blob([txt],{type:'text/csv'})})}catch(e){}}
+if(a==='copy'){try{await navigator.clipboard.writeText(csvRows().map(r=>r.join('\t')).join('\n'));b.textContent='Copié ✓'}catch(e){b.textContent='Copie refusée'}}
+});
+document.addEventListener('input',ev=>{const t=ev.target;if(t.dataset&&t.dataset.s!==undefined&&S.draft){const i=+t.dataset.s;S.draft.m[i].q=t.value;const g=$('#sug'+i);if(g)g.innerHTML=sugHtml(i,t.value)}});
+document.addEventListener('submit',async ev=>{ev.preventDefault();
+if(ev.target.id==='f')submit(ev.target);
+if(ev.target.id==='rg'){const fd=new FormData(ev.target);const raw=String(fd.get('liste')||'').trim();
+try{
+if(raw){const L=raw.split(/\r?\n/).map(l=>l.split(/\t|;/).map(c=>c.trim())).filter(r=>r.length>=3&&r[0]&&r[1]&&r[2]&&!/^nom$/i.test(r[0]));
+if(!L.length){S.err='Liste illisible : colle trois colonnes Nom, Prénom, Classe.';render();return}
+if(!await ask(`Remplacer la liste par ces ${L.length} élèves ?`))return;
+await db.doc('orga/eleves').set({liste:L.map(r=>[r[0].toUpperCase(),r[1],r[2]])})}
+await db.doc('orga/config').set({ouvert:fd.get('ouvert')!=='0'});S.err='';await ask('Réglages enregistrés.')}catch(e){S.err='Enregistrement impossible avec ce compte.';render()}}
+});
+
+/* ---------- DONNÉES ---------- */
+const URL_APP=location.href.split('#')[0].split('?')[0];
+let desk=null;
+function admInstaller(){
+const st=(t,items)=>`<div class="box"><h3>${t}</h3><ol class="steps">${items.map(i=>`<li>${i}</li>`).join('')}</ol></div>`;
+return `<div class="inst"><div class="box qrbox"><div id="qr" aria-label="QR code de l’appli"></div><div><h3>Lien de l’appli</h3><p class="note" style="margin:6px 0 10px">À scanner avec l’appareil photo d’un iPad ou d’un téléphone.</p><code class="url">${URL_APP}</code><div class="btns"><button class="b sm ghost" data-a="copyurl">Copier le lien</button><span id="inst"></span></div></div></div></div>
+<div class="grid2" style="margin-top:14px">
+${st('Sur les iPads des élèves',['Ouvrir le lien dans <b>Safari</b> (aucune connexion à faire).','Toucher <b>Partager</b> (carré avec une flèche), puis <b>Sur l’écran d’accueil</b>. L’icône « Noël 3e » apparaît.','Ouvrir l’appli depuis l’icône : elle s’affiche en plein écran, comme une vraie appli.','Pour bloquer la tablette sur l’appli : <b>Réglages › Accessibilité › Accès guidé</b>, l’activer avec un code, puis triple-clic sur le bouton latéral dans l’appli.'])}
+${st('Pour les référents d’ateliers',['Leur donner le lien ou ce QR code.','Ils ajoutent l’appli à l’écran d’accueil de leur téléphone ou tablette.','En bas de l’appli : <b>Référents d’ateliers</b>, code '+PIN_REF+'.','Ils peuvent tester l’alerte des 2 minutes avant le jour J.'])}
+${st('Sur un ordinateur',['Ouvrir le lien dans <b>Chrome</b> ou <b>Edge</b>.','Cliquer sur l’icône <b>Installer</b> à droite de la barre d’adresse.','L’appli s’ouvre alors dans sa propre fenêtre, avec son icône.'])}
+${st('Avant le 18 décembre',['Réglages : coller la liste des élèves depuis Excel.','Vérifier que les inscriptions sont ouvertes.','Après les inscriptions : <b>Attribuer les lettres</b>, puis afficher les fiches équipes.','Après l’événement : effacer les données (règle RGPD, voir le guide).'])}
+</div>`;
+}
+function setupInstall(){
+const q=$('#qr');
+if(q&&!q.dataset.done&&window.QRCode){q.dataset.done=1;try{new QRCode(q,{text:URL_APP,width:168,height:168,colorDark:'#0e3a2c',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M})}catch(e){q.textContent='QR code indisponible'}}
+else if(q&&!window.QRCode)q.textContent='QR code indisponible hors connexion';
+const s=$('#inst');if(!s||!desk||!desk.install)return;
+desk.install.state().then(st=>{if(st==='available')s.innerHTML='<button class="b sm" data-a="install">Installer comme appli</button>';else if(st==='installed'&&desk.install.open)s.innerHTML='<button class="b sm" data-a="openapp">Ouvrir l’appli installée</button>';else s.textContent=''}).catch(()=>{});
+}
+function appIcon(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+x.fillStyle='#0e3a2c';if(x.roundRect){x.beginPath();x.roundRect(0,0,256,256,56);x.fill()}else x.fillRect(0,0,256,256);
+x.fillStyle='rgba(255,255,255,.55)';[[40,52,4],[208,40,3],[220,200,4],[30,190,3],[70,226,3],[180,110,2]].forEach(([a,b,r])=>{x.beginPath();x.arc(a,b,r,0,7);x.fill()});
+x.fillStyle='#f2b632';x.beginPath();for(let i=0;i<10;i++){const r=i%2?38:92,t=-Math.PI/2+i*Math.PI/5;x.lineTo(128+r*Math.cos(t),132+r*Math.sin(t))}x.closePath();x.fill();
+x.fillStyle='#d42a3a';x.beginPath();x.arc(128,132,18,0,7);x.fill();
+return c.toDataURL('image/png')}
+function setStatus(t){$('#status').textContent=t}
+render();
+(async()=>{
+db=await claude.use('db').catch(()=>null);
+dl=await claude.use('downloads').catch(()=>null);
+claude.use('desktop').then(d=>{desk=d;if(d&&d.app&&d.app.dock){d.app.dock.setIcon(appIcon()).catch(()=>{})}if(S.tab==='installer')setupInstall()}).catch(()=>{});
+if(!db){setStatus('Hors ligne');render();return}
+const to=setTimeout(()=>setStatus('Connexion lente…'),10000);
+const typing=()=>S.view==='form'&&!S.admin;
+const rerender=()=>{if(typing())return;/* ne pas effacer une saisie en cours */render()};
+db.collection('inscriptions').onSnapshot(s=>{inscr=s.docs.filter(d=>d.exists).map(d=>({id:d.id,...d.data()}));if(!s.metadata.fromCache){clearTimeout(to);setStatus('En direct · '+inscr.reduce((n,d)=>n+(d.eleves||[]).length,0)+' inscrits');if(desk&&desk.app&&desk.app.dock)desk.app.dock.setBadge(String(inscr.reduce((n,d)=>n+(d.eleves||[]).length,0))).catch(()=>{})}loaded=true;rerender()},e=>{clearTimeout(to);setStatus('Liste indisponible')});
+db.doc('orga/eleves').onSnapshot(s=>{const l=(s.exists&&Array.isArray(s.data().liste))?s.data().liste:[];eleves=l.filter(r=>Array.isArray(r)&&r.length>=3).map(r=>({nom:String(r[0]),prenom:String(r[1]),classe:String(r[2])}));rerender()},()=>{});
+db.doc('orga/config').onSnapshot(s=>{config=s.exists?s.data():{};rerender()},()=>{});
+db.doc('orga/lettres').onSnapshot(s=>{lettres=(s.exists&&s.data().map)||{};rerender()},()=>{});
+db.collection('classements').onSnapshot(s=>{const m={};s.docs.forEach(d=>{if(d.exists)m[d.id]=d.data()});clsm=m;if(S.admin||S.ref){if(S.ord&&S.ord.dirty)return;render()}},()=>{});
+})();
+}
+</script>
+</body>
+</html>
