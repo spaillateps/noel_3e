@@ -554,7 +554,7 @@ try{
 if(raw){const L=raw.split(/\r?\n/).map(l=>l.split(/\t|;/).map(c=>c.trim())).filter(r=>r.length>=3&&r[0]&&r[1]&&r[2]&&!/^nom$/i.test(r[0]));
 if(!L.length){S.err='Liste illisible : colle trois colonnes Nom, Prénom, Classe.';render();return}
 if(!await ask(`Remplacer la liste par ces ${L.length} élèves ?`))return;
-await db.doc('orga/eleves').set({liste:L.map(r=>[r[0].toUpperCase(),r[1],r[2]])})}
+await db.doc('orga/eleves').set({liste:L.map(r=>({n:r[0].toUpperCase(),p:r[1],c:r[2]}))})}
 await db.doc('orga/config').set({ouvert:fd.get('ouvert')!=='0'});S.err='';await ask('Réglages enregistrés.')}catch(e){S.err='Enregistrement impossible : '+((e&&(e.code||e.message))||e);render()}}
 });
 
@@ -595,7 +595,7 @@ const to=setTimeout(()=>setStatus('Connexion lente…'),10000);
 const typing=()=>S.view==='form'&&!S.admin;
 const rerender=()=>{if(typing())return;/* ne pas effacer une saisie en cours */render()};
 db.collection('inscriptions').onSnapshot(s=>{inscr=s.docs.filter(d=>d.exists).map(d=>({id:d.id,...d.data()}));if(!s.metadata.fromCache){clearTimeout(to);setStatus('En direct · '+inscr.reduce((n,d)=>n+(d.eleves||[]).length,0)+' inscrits');if(desk&&desk.app&&desk.app.dock)desk.app.dock.setBadge(String(inscr.reduce((n,d)=>n+(d.eleves||[]).length,0))).catch(()=>{})}loaded=true;rerender()},e=>{clearTimeout(to);setStatus('Liste indisponible')});
-db.doc('orga/eleves').onSnapshot(s=>{const l=(s.exists&&Array.isArray(s.data().liste))?s.data().liste:[];eleves=l.filter(r=>Array.isArray(r)&&r.length>=3).map(r=>({nom:String(r[0]),prenom:String(r[1]),classe:String(r[2])}));rerender()},()=>{});
+db.doc('orga/eleves').onSnapshot(s=>{const l=(s.exists&&Array.isArray(s.data().liste))?s.data().liste:[];eleves=l.map(r=>Array.isArray(r)?{nom:r[0],prenom:r[1],classe:r[2]}:(r&&typeof r==='object')?{nom:r.n,prenom:r.p,classe:r.c}:null).filter(e=>e&&e.nom&&e.prenom&&e.classe).map(e=>({nom:String(e.nom),prenom:String(e.prenom),classe:String(e.classe)}));rerender()},()=>{});
 db.doc('orga/config').onSnapshot(s=>{config=s.exists?s.data():{};rerender()},()=>{});
 db.doc('orga/lettres').onSnapshot(s=>{lettres=(s.exists&&s.data().map)||{};rerender()},()=>{});
 db.collection('classements').onSnapshot(s=>{const m={};s.docs.forEach(d=>{if(d.exists)m[d.id]=d.data()});clsm=m;if(S.admin||S.ref){if(S.ord&&S.ord.dirty)return;render()}},()=>{});
