@@ -160,6 +160,7 @@ body.alerte .chrono .lab{color:#ffe1e4}body.alerte .chrono .bar i{background:#ff
  .sh-salle{font:800 15pt "Baloo 2",Arial,sans-serif;color:#d42a3a;white-space:nowrap}
  .sh-foot{margin-top:auto;font-size:9.5pt;color:#555}
 }
+tr.top td{background:light-dark(#fff7e0,#2a2410)}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:16px;z-index:9}
 .modal .panel{max-width:420px;width:100%}
 .scroll{overflow-x:auto}
@@ -227,7 +228,7 @@ gouter:'<path d="M4 9h13v5a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6z" fill="#155540"/><pat
 photo:'<rect x="2" y="7" width="20" height="13" rx="3" fill="#10241b"/><path d="M8 7l2-3h4l2 3" fill="#10241b"/><circle cx="12" cy="13.5" r="4" fill="#f2b632"/><circle cx="12" cy="13.5" r="2" fill="#10241b"/><circle cx="18.5" cy="10" r="1" fill="#d42a3a"/>',
 defis:'<path d="M12 2l2.9 6.2 6.6.7-5 4.5 1.4 6.6L12 16.8 6.1 20l1.4-6.6-5-4.5 6.6-.7z" fill="#f2b632" stroke="#c8901a"/>'};
 const ACTS=[
-{id:'bricolage',nom:'Aide bricolage',sous:'Aider les 6e et 5e dans leurs ateliers',cap:15,attente:10},
+{id:'bricolage',nom:'Aide bricolage',sous:'Aider les 6e et 5e dans leurs ateliers',cap:28,attente:10},
 {id:'ehpad',nom:'Jeux à l’EHPAD',sous:'Jouer avec les résidents',cap:20},
 {id:'gouter',nom:'Préparation du goûter',sous:'Préparer et servir le goûter',cap:15},
 {id:'photo',nom:'Reporter photo',sous:'Couvrir l’après-midi en images',cap:10},
@@ -449,15 +450,20 @@ el.innerHTML=`<span class="lab">${lab}</span><span class="big">${big}</span><spa
 document.body.classList.toggle('alerte',al);
 }
 setInterval(tick,1000);
+function standingsHtml(){
+if(!LET.some(L=>teamAt(L)))return '';
+const nb=Object.keys(clsm).length,tot=ATP().length*CR.length;
+return '<h3 style="margin:26px 0 4px;font-size:24px">Classement général</h3><p class="note" style="margin:0 0 10px">'+nb+' classement(s) saisi(s) sur '+tot+'. Mis à jour en direct.</p><div class="scroll"><table><thead><tr><th class="n">Rang</th><th>Équipe</th>'+ATP().map(a=>`<th class="n">${a.nom}</th>`).join('')+'<th class="n">Total</th></tr></thead><tbody>'+
+totals().map(r=>`<tr${r.rang<=3?' class="top"':''}><td class="n"><b>${r.rang}</b></td><td><span class="cell"><span class="tag">${r.L}</span>${esc(r.t.equipe)}</span></td>${r.pts.filter(p=>p!==null).map(p=>`<td class="n">${p||''}</td>`).join('')}<td class="n"><b>${r.tot}</b></td></tr>`).join('')+'</tbody></table></div>';
+}
 function renderRef(){
 setTimeout(tick,0);
-return `<div id="chrono" class="chrono" role="timer" aria-live="off"></div><p class="note" style="margin:-6px 0 18px;text-align:center">${S.sim?'<b>Mode test.</b> <button class="lnk" data-a="sim0">Revenir à l’heure réelle</button>':'<button class="lnk" data-a="sim">Tester l’alerte des 2 minutes</button>'}</p><h2>Classement des ateliers</h2><p class="note" style="margin:-10px 0 16px">Barème : 1er = 10 pts, 2e = 5, 3e = 3, 4e = 2, 5e = 1.</p>`+(loaded?rankWidget():'<p>Chargement…</p>');
+return `<div id="chrono" class="chrono" role="timer" aria-live="off"></div><p class="note" style="margin:-6px 0 18px;text-align:center">${S.sim?'<b>Mode test.</b> <button class="lnk" data-a="sim0">Revenir à l’heure réelle</button>':'<button class="lnk" data-a="sim">Tester l’alerte des 2 minutes</button>'}</p><h2>Classement des ateliers</h2><p class="note" style="margin:-10px 0 16px">Barème : 1er = 10 pts, 2e = 5, 3e = 3, 4e = 2, 5e = 1.</p>`+(loaded?rankWidget()+standingsHtml():'<p>Chargement…</p>');
 }
 function admResultats(){
 if(!LET.some(L=>teamAt(L)))return '<p>Attribue d’abord les lettres dans l’onglet Planning des défis.</p>';
 let h=`<h3 style="margin:0 0 8px;font-size:22px">Avancement</h3><div class="scroll"><table><thead><tr><th>Atelier</th>${CR.map((c,s)=>`<th class="n">T${s+1}</th>`).join('')}</tr></thead><tbody>${ATP().map(a=>`<tr><td>${a.nom}</td>${CR.map((c,s)=>`<td class="n">${clsm[a.id+'-'+s]?'✓':'·'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-h+='<h3 style="margin:26px 0 8px;font-size:24px">Classement général</h3><div class="scroll"><table><thead><tr><th class="n">Rang</th><th>Équipe</th>'+ATP().map(a=>`<th class="n">${a.nom}</th>`).join('')+'<th class="n">Total</th></tr></thead><tbody>'+
-totals().map(r=>`<tr><td class="n"><b>${r.rang}</b></td><td><span class="cell"><span class="tag">${r.L}</span>${esc(r.t.equipe)}</span></td>${r.pts.filter(p=>p!==null).map(p=>`<td class="n">${p||''}</td>`).join('')}<td class="n"><b>${r.tot}</b></td></tr>`).join('')+'</tbody></table></div>';
+h+=standingsHtml();
 h+='<h3 style="margin:26px 0 8px;font-size:22px">Saisir ou corriger un classement</h3>'+rankWidget();
 return h;
 }
