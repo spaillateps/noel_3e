@@ -137,6 +137,29 @@ body.alerte .chrono .lab{color:#ffe1e4}body.alerte .chrono .bar i{background:#ff
 .url{display:block;font-size:14px;padding:8px 10px;border-radius:8px;background:light-dark(#eef4f0,#0b1c15);overflow-wrap:anywhere;margin-bottom:6px}
 .steps{margin:10px 0 0;padding-left:1.3em;font-size:15px;display:grid;gap:6px}
 @media(max-width:600px){.inst .qrbox{grid-template-columns:1fr;justify-items:center;text-align:center}}
+#print{display:none}
+@media print{
+ @page{size:A4 portrait;margin:8mm}
+ body{background:#fff!important}
+ body>*:not(#print){display:none!important}
+ #print{display:block!important;color:#111;font:12pt/1.35 "Nunito Sans",Arial,sans-serif}
+ .sheet{height:136mm;box-sizing:border-box;padding:6mm 4mm;border-bottom:1px dashed #999;break-inside:avoid;page-break-inside:avoid;display:flex;flex-direction:column;gap:4mm;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .sheet:nth-child(2n){border-bottom:0;break-after:page;page-break-after:always}
+ .sheet:last-child{break-after:auto;page-break-after:auto}
+ .sh-top{display:flex;gap:5mm;align-items:center}
+ .sh-let{width:22mm;height:22mm;border-radius:4mm;background:#f2b632;color:#3a2a00;display:grid;place-items:center;font:800 36pt "Baloo 2",Arial,sans-serif;flex:none}
+ .sh-k{font-size:10pt;color:#155540;font-weight:700}
+ .sh-name{font:800 24pt/1.05 "Baloo 2",Arial,sans-serif;color:#0e3a2c}
+ .sh-mem{display:flex;flex-wrap:wrap;gap:1.5mm 6mm;font-size:11.5pt}
+ .sh-mem i{color:#555;font-style:normal;font-size:10pt}
+ .sh-tab{width:100%;border-collapse:collapse;font-size:12.5pt}
+ .sh-tab th{background:#0e3a2c!important;color:#fff!important;text-align:left;padding:2mm 3mm;font-size:10.5pt}
+ .sh-tab td{padding:2.4mm 3mm;border-bottom:1px solid #ccc}
+ .sh-tab td:nth-child(2){white-space:nowrap;font-weight:700}
+ .sh-tab td i{color:#666;font-size:10pt}
+ .sh-salle{font:800 15pt "Baloo 2",Arial,sans-serif;color:#d42a3a;white-space:nowrap}
+ .sh-foot{margin-top:auto;font-size:9.5pt;color:#555}
+}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:16px;z-index:9}
 .modal .panel{max-width:420px;width:100%}
 .scroll{overflow-x:auto}
@@ -160,6 +183,7 @@ body.alerte .chrono .lab{color:#ffe1e4}body.alerte .chrono .bar i{background:#ff
 <main><div class="panel" id="app"><p>Chargement…</p></div>
 <div class="foot" id="foot"></div></main>
 <div id="modal"></div>
+<div id="print" aria-hidden="true"></div>
 
 <script>
 /* ---------- Version autonome : Firebase remplace la base de Claude ---------- */
@@ -208,7 +232,7 @@ const ACTS=[
 {id:'gouter',nom:'Préparation du goûter',sous:'Préparer et servir le goûter',cap:15},
 {id:'photo',nom:'Reporter photo',sous:'Couvrir l’après-midi en images',cap:10},
 {id:'defis',nom:'Défis de Noël',sous:'Inscription par équipe de 4 à 6',cap:25,equipe:true}];
-const AT=[{id:'blind',nom:'Blind test',salle:'K103'},{id:'photos',nom:'Photos d’équipe',salle:'H201',libre:true},{id:'dance',nom:'Just Dance',salle:'H405'},{id:'cornhole',nom:'Cornhole',salle:'H404'},{id:'jeux',nom:'Jeux de société',salle:'K105'}];
+const AT=[{id:'blind',nom:'Blind test',salle:'K103'},{id:'photos',nom:'Photos d’équipe',salle:'H201',libre:true},{id:'dance',nom:'Just Dance',salle:'H405'},{id:'cornhole',nom:'Cornhole',salle:'H404'},{id:'jeux',nom:'Tumblin’dice',salle:'K105'}];
 const CR=['14h10 – 14h25','14h30 – 14h45','14h50 – 15h05','15h10 – 15h25','15h30 – 15h45'];
 const ROT=['IAFDB OCJEH QGKMP SLTNR XWVUY', 'ABDCF EJLKG HNORI TQPSM WXYVU', 'FEAGC LIBHD NKMJQ RPSOT YUWXV', 'BMCAE DOHFJ GRIPL KTNQS UVXYW', 'CDEBA JFGIK MHQLN PSRTO VYUWX'].map(t=>t.split(' '));
 const LET='ABCDEFGHIJKLMNOPQRSTUVWXY'.split('');
@@ -369,8 +393,16 @@ function parcoursDe(L){return CR.map((c,s)=>{const row=ROT[s].find(r=>r.includes
 function admParcours(){
 const Ls=LET.filter(L=>teamAt(L));
 if(!Ls.length)return '<p>Attribue d’abord les lettres dans l’onglet Planning des défis.</p>';
-return `<p class="note" style="margin:0 0 14px">Une fiche par équipe : à afficher ou à photographier pour chaque capitaine.</p><div class="cards">`+Ls.map(L=>{const t=teamAt(L);return `<div class="rc"><header><span class="tag">${L}</span><div><b>${esc(t.equipe)}</b><div class="note" style="margin:0">${(t.eleves||[]).map(e=>esc(e.prenom+' '+e.nom.charAt(0)+'.')).join(', ')}</div></div></header><ol>${parcoursDe(L).map(p=>`<li><b>${p.c.replace(' – ','-')}</b><span>${p.a.nom}</span><span>${p.a.salle}</span></li>`).join('')}</ol></div>`}).join('')+'</div>';
+return `<div class="btns" style="margin:0 0 10px"><button class="b" data-a="printall">Imprimer les fiches de route (${Ls.length})</button></div><p class="note" style="margin:0 0 14px">Deux fiches par feuille A4, à découper. Touche une fiche pour l’imprimer seule.</p><div class="cards">`+Ls.map(L=>{const t=teamAt(L);return `<div class="rc" data-a="printone" data-l="${L}" role="button" tabindex="0" style="cursor:pointer" title="Imprimer la fiche de l’équipe ${L}"><header><span class="tag">${L}</span><div><b>${esc(t.equipe)}</b><div class="note" style="margin:0">${(t.eleves||[]).map(e=>esc(e.prenom+' '+e.nom.charAt(0)+'.')).join(', ')}</div></div></header><ol>${parcoursDe(L).map(p=>`<li><b>${p.c.replace(' – ','-')}</b><span>${p.a.nom}</span><span>${p.a.salle}</span></li>`).join('')}</ol></div>`}).join('')+'</div>';
 }
+function ficheHtml(L){const t=teamAt(L);if(!t)return '';
+const el=(t.eleves||[]).slice().sort((a,b)=>String(a.nom).localeCompare(String(b.nom),'fr'));
+return `<section class="sheet"><div class="sh-top"><div class="sh-let">${L}</div><div class="sh-tt"><div class="sh-k">Défis de Noël · vendredi 18 décembre · fiche de route</div><div class="sh-name">${esc(t.equipe)}</div></div></div>
+<div class="sh-mem">${el.map(e=>`<span>${esc(e.prenom)} ${esc(e.nom)} <i>${esc(e.classe)}</i></span>`).join('')}</div>
+<table class="sh-tab"><thead><tr><th>Temps</th><th>Horaire</th><th>Atelier</th><th>Salle</th></tr></thead><tbody>${parcoursDe(L).map((p,i)=>`<tr><td>${i+1}</td><td>${p.c}</td><td>${p.a.nom}${p.a.libre?' <i>(sans points)</i>':''}</td><td class="sh-salle">${p.a.salle}</td></tr>`).join('')}</tbody></table>
+<div class="sh-foot">Entre deux ateliers : 5 minutes pour rejoindre la salle suivante. Garde cette fiche avec toi.</div></section>`}
+function printFiches(Ls){const p=$('#print');if(!p||!Ls.length)return;p.innerHTML=Ls.map(ficheHtml).join('');setTimeout(()=>{try{window.print()}catch(e){ask('Impression impossible depuis cet appareil.')}},150)}
+window.addEventListener('afterprint',()=>{const p=$('#print');if(p)p.innerHTML=''});
 function slotOf(L,ai){return ROT.findIndex(sl=>sl.some(r=>r[ai]===L))}
 function totals(){
 const rows=LET.filter(L=>teamAt(L)).map(L=>{const pts=AT.map((a,ai)=>{if(a.libre)return null;const o=(clsm[a.id+'-'+slotOf(L,ai)]||{}).ordre||[];const i=o.indexOf(L);return i>=0?PTS[i+1]||0:0});return {L,t:teamAt(L),pts,tot:pts.reduce((x,y)=>x+(y||0),0)}});
@@ -530,6 +562,8 @@ if((a==='up'||a==='down')&&S.ord){const i=+b.dataset.i,j=a==='up'?i-1:i+1,l=S.or
 if(a==='rkreset'&&S.ord){S.ord.list=[];S.ord.dirty=true;render()}
 if(a==='valid'&&S.ord){const k=S.ord.key,o=[...S.ord.list];try{await db.doc('classements/'+k).set({ordre:o,t:Date.now()});clsm={...clsm,[k]:{ordre:o}};S.ord.dirty=false;S.err=''}catch(x){S.err='Classement non enregistré : vérifie la connexion et le compte connecté.'}render()}
 if(a==='diag'){const p=$('#diag');if(p){p.textContent='Test en cours…';try{p.textContent=(await window.__diag()).join('\n')}catch(x){p.textContent='Erreur : '+x}}}
+if(a==='printall'){printFiches(LET.filter(L=>teamAt(L)))}
+if(a==='printone'){printFiches([b.dataset.l])}
 if(a==='copyurl'){try{await navigator.clipboard.writeText(URL_APP);b.textContent='Lien copié ✓'}catch(x){b.textContent='Copie refusée'}}
 if(a==='install'&&desk){desk.install.request().then(()=>setupInstall()).catch(()=>{})}
 if(a==='openapp'&&desk&&desk.install.open){desk.install.open().catch(()=>{})}
