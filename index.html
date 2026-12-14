@@ -161,6 +161,25 @@ body.alerte .chrono .lab{color:#ffe1e4}body.alerte .chrono .bar i{background:#ff
  .sh-foot{margin-top:auto;font-size:9.5pt;color:#555}
 }
 tr.top td{background:light-dark(#fff7e0,#2a2410)}
+.edit{border:2px solid #155540;border-radius:12px;padding:14px;margin:10px 0;background:light-dark(#f2f8f4,#0d2219)}
+.edit label{margin-bottom:6px}.edit #ed-q{margin-top:4px}
+.selbar{background:light-dark(#fff7e0,#2a2410);border-radius:10px;padding:10px 12px;margin:10px 0}
+.teambanner{display:flex;align-items:center;gap:16px;width:100%;text-align:left;margin:0 0 24px;padding:18px 20px;border:0;border-radius:16px;background:#d42a3a;color:#fff;box-shadow:0 8px 20px rgba(212,42,58,.28);transition:transform .15s}
+.teambanner:hover{transform:translateY(-2px)}
+.teambanner svg{width:46px;height:46px;flex:none;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;padding:8px;border-radius:12px;background:rgba(255,255,255,.18)}
+.tbtxt{flex:1;display:flex;flex-direction:column;gap:2px}.tbtxt b{font-family:"Baloo 2";font-size:22px;line-height:1.1}.tbtxt span{font-size:14px;opacity:.92}
+.tbgo{background:#f2b632;color:#3a2a00;font-weight:800;padding:10px 16px;border-radius:12px;white-space:nowrap;font-size:16px}
+.ok .teambanner{margin:18px auto 0;max-width:620px}
+@media(max-width:600px){.tbgo{display:none}}
+@media(prefers-reduced-motion:reduce){.teambanner{transition:none}}
+.teamlink{margin-top:22px;padding:14px 16px;border-radius:14px;border:1.5px dashed var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;font-weight:700}
+.tmgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:10px;margin-top:14px}
+.tmcard{display:flex;flex-direction:column;gap:6px;text-align:left;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);min-height:92px}
+.tmcard:hover{border-color:var(--fir2)}
+.tmhead{display:flex;gap:8px;align-items:center}.tmhead b{font-family:"Baloo 2";font-size:18px;line-height:1.1;flex:1}
+.tmhead em{font-style:normal;font-size:12px;font-weight:800;padding:3px 8px;border-radius:99px;background:light-dark(#e6f2ea,#173527);color:light-dark(#155540,#9fe0bd);white-space:nowrap}
+.tmhead em.full{background:light-dark(#fde8ea,#3a1519);color:light-dark(#a3182a,#ff9aa5)}
+.tmmem{font-size:13px;color:var(--mute);line-height:1.4}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:16px;z-index:9}
 .modal .panel{max-width:420px;width:100%}
 .scroll{overflow-x:auto}
@@ -229,7 +248,7 @@ photo:'<rect x="2" y="7" width="20" height="13" rx="3" fill="#10241b"/><path d="
 defis:'<path d="M12 2l2.9 6.2 6.6.7-5 4.5 1.4 6.6L12 16.8 6.1 20l1.4-6.6-5-4.5 6.6-.7z" fill="#f2b632" stroke="#c8901a"/>'};
 const ACTS=[
 {id:'bricolage',nom:'Aide bricolage',sous:'Aider les 6e et 5e dans leurs ateliers',cap:28,attente:10},
-{id:'ehpad',nom:'Jeux à l’EHPAD',sous:'Jouer avec les résidents',cap:20},
+{id:'ehpad',nom:'Jeux à l’EHPAD',sous:'Jouer avec les résidents',cap:12,choix:true},
 {id:'gouter',nom:'Préparation du goûter',sous:'Préparer et servir le goûter',cap:15},
 {id:'photo',nom:'Reporter photo',sous:'Couvrir l’après-midi en images',cap:10},
 {id:'defis',nom:'Défis de Noël',sous:'Inscription par équipe de 4 à 6',cap:25,equipe:true}];
@@ -251,7 +270,7 @@ const cap1=s=>String(s||'').trim().toLowerCase().replace(/(^|[\s-])\S/g,m=>m.toU
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
 let db=null,dl=null,inscr=[],eleves=[],config={},lettres={},clsm={},loaded=false,timer=null,saving=Promise.resolve();
-const S={view:'choix',act:null,err:'',admin:false,tab:'inscriptions',ok:null,atel:'blind',draft:null,busy:false};
+const S={view:'choix',act:null,err:'',admin:false,tab:'inscriptions',ok:null,atel:'blind',draft:null,busy:false,edit:null,sel:null};
 
 /* flocons */
 {let h='';for(let i=0;i<46;i++){const x=(i*173)%800,y=(i*97)%200,r=1+((i*7)%3);h+=`<circle cx="${x}" cy="${y}" r="${r}"/>`}$('#flakes').innerHTML=h}
@@ -264,6 +283,7 @@ return eleves.filter(e=>{const w=words(e);return t.every(x=>w.some(y=>y.startsWi
 function rankIn(id,docId){const ds=ofAct(id).sort((a,b)=>(a.t||0)-(b.t||0)||(a.id<b.id?-1:1));return ds.findIndex(d=>d.id===docId)}
 function attentePos(d){const a=ACTS.find(x=>x.id===d.activite);if(!a||!a.attente)return 0;const r=rankIn(a.id,d.id);return r>=a.cap?r-a.cap+1:0}
 const ouvert=()=>config.ouvert!==false;
+const modifOk=()=>config.equipesModif!==false;
 const ofAct=id=>inscr.filter(d=>d.activite===id);
 const nbEleves=id=>ofAct(id).reduce((n,d)=>n+(d.eleves||[]).length,0);
 const equipes=()=>ofAct('defis').sort((a,b)=>(a.t||0)-(b.t||0));
@@ -285,13 +305,30 @@ if(S.ref){app.innerHTML=renderRef();$('#foot').innerHTML='<button data-a="quit">
 $('#foot').innerHTML='<button data-a="pin">Espace enseignant</button> · <button data-a="pinref">Référents d’ateliers</button>';
 if(!db){app.innerHTML=`<h2>Connexion à la liste impossible</h2><p>Les inscriptions sont partagées entre les tablettes : vérifie la connexion internet et le fichier firebase-config.js.</p>`;return}
 if(!loaded){app.innerHTML='<p>Chargement des inscriptions…</p>';return}
-if(!ouvert()){app.innerHTML='<div class="ok"><h2>Les inscriptions sont closes</h2><p>Rapproche-toi de ton professeur principal.</p></div>';return}
+if(S.view==='team'&&modifOk())return app.innerHTML=renderTeam();
+if(S.view==='teamok')return app.innerHTML=renderTeamOk();
+if(!ouvert()){app.innerHTML='<div class="ok"><h2>Les inscriptions sont closes</h2><p>Rapproche-toi de ton professeur principal.</p>'+(modifOk()&&equipes().length?teamBanner():'')+'</div>';return}
 if(S.view==='ok')return app.innerHTML=renderOk();
 if(S.view==='form')return app.innerHTML=renderForm();
-app.innerHTML=`<p class="step">Étape 1 sur 2</p><h2>Quelle activité choisis-tu&nbsp;?</h2><div class="tiles">${ACTS.map(a=>{
+app.innerHTML=(modifOk()&&equipes().length?teamBanner():'')+`<p class="step">Étape 1 sur 2</p><h2>Quelle activité choisis-tu&nbsp;?</h2><div class="tiles">${ACTS.map(a=>{
 const l=left(a),full=l!==null&&l<=0,low=l!==null&&(l<=3||(a.attente&&nbEleves(a.id)>=a.cap));
 return `<button class="tile" data-a="pick" data-id="${a.id}" ${full?'disabled':''}><svg viewBox="0 0 24 24" aria-hidden="true">${IC[a.id]}</svg><b>${a.nom}</b><span>${a.sous}</span><em class="${low?'low':''}">${lab(a)}</em></button>`}).join('')}</div>`;
 }
+function renderTeam(){
+if(S.edit&&S.edit.eleve)return `<p class="step">Défis de Noël</p><h2>Modifier mon équipe</h2>`+editHtml();
+const q=S.tmq||'';
+return `<p class="step">Défis de Noël</p><h2>Les équipes</h2><p class="note" style="margin:-10px 0 14px">Touche ton équipe pour la modifier.</p>
+<input id="tm-q" value="${esc(q)}" placeholder="Filtrer : nom d’équipe ou d’élève…" autocomplete="off" autocapitalize="off" spellcheck="false" style="max-width:420px">
+<div class="tmgrid" id="tm-list">${tmList(q)}</div>
+${S.err?`<div class="err" style="margin-top:10px">${esc(S.err)}</div>`:''}
+<div class="btns" style="margin-top:16px"><button class="b ghost" data-a="tmback">Retour</button></div>`}
+function tmList(q){const t=String(q||'').split(/[\s\-'’]+/).map(norm).filter(Boolean);
+const eq=equipes().map(d=>({d,L:letterOf(d.id)})).sort((a,b)=>(a.L||'~').localeCompare(b.L||'~')||String(a.d.equipe).localeCompare(String(b.d.equipe),'fr'));
+const f=eq.filter(({d})=>{if(!t.length)return true;const w=[...String(d.equipe).split(/[\s\-'’]+/).map(norm),...(d.eleves||[]).flatMap(e=>words(e))];return t.every(x=>w.some(y=>y.startsWith(x)))});
+if(!f.length)return '<p class="note">Aucune équipe ne correspond.</p>';
+return f.map(({d,L})=>{const n=(d.eleves||[]).length;return `<button type="button" class="tmcard" data-a="tmteam" data-id="${esc(d.id)}"><span class="tmhead">${L?`<span class="tag">${L}</span>`:''}<b>${esc(d.equipe)}</b><em class="${n>=6?'full':''}">${n} / 6${n>=6?' · complète':''}</em></span><span class="tmmem">${(d.eleves||[]).map(e=>esc(e.prenom+' '+e.nom)).join(' · ')}</span></button>`}).join('')}
+function teamBanner(){return `<button type="button" class="teambanner" data-a="team"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M2.5 19c.6-3.2 2.9-5 5.5-5s4.9 1.8 5.5 5"/><path d="M13.5 14.6c.9-.7 1.9-1.1 3-1.1 2.2 0 4 1.5 4.5 4.5"/></svg><span class="tbtxt"><b>Défis de Noël : modifier mon équipe</b><span>Voir toutes les équipes, changer un nom, ajouter ou retirer un élève</span></span><span class="tbgo">Modifier →</span></button>`}
+function renderTeamOk(){return `<div class="ok"><div class="check"><svg width="54" height="54" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div><h2>Équipe modifiée !</h2><p>${esc(S.okTeam||'')}</p><button class="b" data-a="next">Terminé</button><p class="note">Retour automatique dans quelques secondes.</p></div>`}
 function selClasses(name,val){return `<select name="${name}" required><option value="">—</option>${classes().map(c=>`<option ${c===val?'selected':''}>${esc(c)}</option>`).join('')}</select>`}
 function renderForm(){
 const a=ACTS.find(x=>x.id===S.act),d=S.draft;
@@ -349,6 +386,32 @@ if(S.tab==='reglages')h+=admReglages();
 if(S.tab==='installer'){h+=admInstaller();setTimeout(setupInstall,0)}
 return h;
 }
+function editHtml(){const E=S.edit,d=inscr.find(x=>x.id===E.id);if(!d)return '';const L=letterOf(d.id);
+return `<div class="edit"><h3 style="font-size:18px;margin:0 0 10px;display:flex;gap:8px;align-items:center">${L?`<span class="tag">${L}</span>`:''}Modifier l’équipe</h3>
+<label>Nom de l’équipe<input id="ed-name" maxlength="30" value="${esc(E.equipe)}"></label>
+<ul class="list">${E.m.map((e,i)=>`<li><span>${esc(e.prenom)} ${esc(e.nom)} · ${esc(e.classe)}${e.from?` <span class="wt">vient de : ${esc(e.from)}</span>`:''}</span><button class="x" data-a="edrm" data-i="${i}" aria-label="Retirer">✕</button></li>`).join('')}</ul>
+<p class="note" style="margin:6px 0">${E.m.length} élève${E.m.length>1?'s':''} (4 à 6). Un élève retiré redevient non inscrit${E.eleve?' et pourra s’inscrire ailleurs. Tu peux seulement ajouter des élèves qui ne sont encore inscrits nulle part.':'.'}</p>
+${E.m.length<6?`<input id="ed-q" data-ed="1" placeholder="Ajouter un élève : tape son nom…" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(E.q)}"><div class="sug" id="ed-sug">${edSug(E.q)}</div>`:''}
+${S.err?`<div class="err" style="margin-top:8px">${esc(S.err)}</div>`:''}
+<div class="btns"><button class="b sm" data-a="edsave">Enregistrer</button><button class="b sm ghost" data-a="edcancel">Annuler</button></div></div>`}
+function edSug(q){if(!String(q||'').trim())return '';const E=S.edit,u=used(),inTeam=new Set(E.m.map(keyOf));
+const r=matches(q);if(!r.length)return '<p class="note">Aucun élève trouvé.</p>';
+return r.map(e=>{const k=keyOf(e),d=u.get(k),here=inTeam.has(k),own=d&&d.id===E.id;const an=d&&!own?((ACTS.find(x=>x.id===d.activite)||{}).nom||'')+(d.equipe?' – '+d.equipe:''):'';const blk=here||(E.eleve&&an);
+return `<button type="button" data-a="edadd" data-k="${esc(k)}" ${blk?'disabled':''}><b>${esc(e.prenom)} ${esc(e.nom)}</b><span>${esc(e.classe)}${here?' · déjà dans l’équipe':an?(E.eleve?' · déjà inscrit : '+esc(an):' · inscrit : '+esc(an)+' (sera déplacé)'):''}</span></button>`}).join('')}
+async function edSave(){const E=S.edit,d=inscr.find(x=>x.id===E.id);if(!d)return;const nm=String(E.equipe||'').trim();
+if(!nm){S.err='Donne un nom à l’équipe.';return render()}
+if(equipes().some(x=>x.id!==d.id&&norm(x.equipe)===norm(nm))){S.err='Ce nom d’équipe est déjà pris.';return render()}
+if(!E.m.length){S.err='Une équipe doit compter au moins un élève (ou supprime-la avec ✕).';return render()}
+if(E.m.length>6){S.err='Une équipe compte au plus 6 élèves.';return render()}
+if(E.eleve&&(E.m.length<4||E.m.length>6)){S.err='Une équipe doit compter entre 4 et 6 élèves.';return render()}
+if(E.eleve&&E.m.some(e=>{const o=used().get(keyOf(e));return o&&o.id!==d.id})){S.err='Un des élèves ajoutés est déjà inscrit ailleurs.';return render()}
+if(!E.eleve&&E.m.length<4&&!await ask('L’équipe n’aura que '+E.m.length+' élève(s), moins que les 4 prévus. Enregistrer quand même ?'))return;
+const mine=new Set(E.m.map(keyOf));
+try{
+ for(const e of E.m){const o=used().get(keyOf(e));if(o&&o.id!==d.id){const rest=(o.eleves||[]).filter(x=>keyOf(x)!==keyOf(e));if(!rest.length||!o.equipe){await db.doc('inscriptions/'+o.id).delete();const L=letterOf(o.id);if(L){const m={...lettres};delete m[L];await setLettres(m)}}else await db.doc('inscriptions/'+o.id).update({eleves:rest})}}
+ const doc={...d};delete doc.id;doc.equipe=nm.slice(0,30);doc.eleves=E.m.map(e=>{const x={nom:e.nom,prenom:e.prenom,classe:String(e.classe)};if(e.hors)x.hors=true;return x});
+ await db.doc('inscriptions/'+d.id).set(doc);const wasEl=E.eleve;S.edit=null;S.err='';if(wasEl){S.okTeam='« '+doc.equipe+' » : '+doc.eleves.map(e=>e.prenom+' '+e.nom).join(', ');S.view='teamok';S.tmq='';clearTimeout(timer);timer=setTimeout(reset,9000);render()}else{render();await ask('Équipe enregistrée.')}
+}catch(x){S.err='Enregistrement impossible : '+((x&&(x.code||x.message))||x);render()}}
 function admInscr(){
 const tot=inscr.reduce((n,d)=>n+(d.eleves||[]).length,0);
 let h=`<p><b>${tot}</b> élève${tot>1?'s':''} inscrit${tot>1?'s':''}. <button class="b sm ghost" data-a="csv">Télécharger la liste (CSV)</button> <button class="b sm ghost" data-a="copy">Copier la liste</button></p><div class="grid2">`;
@@ -356,10 +419,15 @@ for(const a of ACTS){
 const docs=ofAct(a.id).sort((x,y)=>(x.t||0)-(y.t||0));
 const ne=nbEleves(a.id);
 const n=a.equipe?`${docs.length} équipe(s) · ${ne} élèves`:a.attente?`${Math.min(ne,a.cap)} / ${a.cap} élèves${ne>a.cap?` + ${ne-a.cap} en attente`:''}`:`${ne}${a.cap?' / '+a.cap:''} élèves`;
-h+=`<div class="box"><h3>${a.nom}<small>${n}</small></h3><ul class="list">`;
+h+=`<div class="box"><h3>${a.nom}<small>${n}</small></h3>`;
+if(a.choix&&docs.length>a.cap){if(!S.sel)S.sel=new Set(docs.slice(0,a.cap).map(d=>d.id));for(const x of [...S.sel])if(!docs.some(d=>d.id===x))S.sel.delete(x);const k=S.sel.size,out=docs.length-k;
+h+=`<div class="selbar"><p style="margin:0;font-size:14px"><b>${docs.length} candidats pour ${a.cap} places.</b> Coche les ${a.cap} élèves retenus : les autres seront retirés et pourront s’inscrire ailleurs.</p><p style="margin:6px 0 0;font-weight:800;color:${k===a.cap?'#1f8a5b':'#a3182a'}">Sélection : ${k} / ${a.cap}</p><div class="btns"><button class="b sm" data-a="selok" ${k===a.cap?'':'disabled'}>Valider : retirer ${out} élève${out>1?'s':''}</button></div></div>`}
+if(a.equipe&&S.edit)h+=editHtml();
+h+=`<ul class="list">`;
 if(!docs.length)h+='<li><span class="note" style="margin:0">Personne pour l’instant.</span></li>';
 for(const d of docs){
-if(a.equipe){const L=letterOf(d.id);h+=`<li><div><div class="cell">${L?`<span class="tag">${L}</span>`:''}<b>${esc(d.equipe)}</b>${d.test?' <span class="wt">test</span>':''}</div><span class="note" style="margin:0">${(d.eleves||[]).map(e=>esc(e.prenom+' '+e.nom+' ('+e.classe+')')).join(', ')}</span></div><button class="x" data-a="del" data-id="${esc(d.id)}" aria-label="Supprimer">✕</button></li>`}
+if(a.equipe){const L=letterOf(d.id);h+=`<li><div><div class="cell">${L?`<span class="tag">${L}</span>`:''}<b>${esc(d.equipe)}</b>${d.test?' <span class="wt">test</span>':''}</div><span class="note" style="margin:0">${(d.eleves||[]).map(e=>esc(e.prenom+' '+e.nom+' ('+e.classe+')')).join(', ')}</span></div><span style="display:flex;gap:4px;flex:none"><button class="b sm ghost" data-a="edit" data-id="${esc(d.id)}">Modifier</button><button class="x" data-a="del" data-id="${esc(d.id)}" aria-label="Supprimer">✕</button></span></li>`}
+else if(a.choix&&docs.length>a.cap){const on=S.sel&&S.sel.has(d.id),e=(d.eleves||[])[0]||{};h+=`<li><label style="display:flex;gap:10px;align-items:center;font-weight:600;font-size:15px;cursor:pointer;flex-direction:row"><input type="checkbox" data-a="selchk" data-id="${esc(d.id)}" ${on?'checked':''} style="width:22px;min-height:22px;height:22px;accent-color:#155540">${esc(e.nom)} ${esc(e.prenom)} · ${esc(e.classe)}</label><button class="x" data-a="del" data-id="${esc(d.id)}" aria-label="Supprimer">✕</button></li>`}
 else{const e=(d.eleves||[])[0]||{},w=attentePos(d);h+=`<li${w?' class="wait"':''}><span>${w?`<span class="wt">Attente ${w}</span> `:''}${esc(e.nom)} ${esc(e.prenom)} · ${esc(e.classe)}${e.hors?' <span class="note">(hors liste)</span>':''}${d.niveau?` · <span class="note">${d.niveau==='indif'?'6e ou 5e':esc(d.niveau)}</span>`:''}</span><button class="x" data-a="del" data-id="${esc(d.id)}" aria-label="Supprimer">✕</button></li>`}
 }
 h+='</ul></div>';
@@ -470,6 +538,7 @@ return h;
 function admReglages(){
 return `<form id="rg" style="max-width:620px"><label>Liste des élèves (${eleves.length} élèves, classes ${esc(classes().join(', '))})<textarea name="liste" rows="6" placeholder="Pour remplacer la liste : copie les colonnes Nom, Prénom, Classe depuis Excel et colle-les ici."></textarea></label>
 <div class="seg"><label><input type="radio" name="ouvert" value="1" ${ouvert()?'checked':''}> Inscriptions ouvertes</label><label><input type="radio" name="ouvert" value="0" ${!ouvert()?'checked':''}> Closes</label></div>
+<p class="step" style="margin:6px 0 0">Les élèves peuvent modifier leur équipe des Défis sur la tablette :</p><div class="seg"><label><input type="radio" name="modif" value="1" ${modifOk()?'checked':''}> Oui</label><label><input type="radio" name="modif" value="0" ${!modifOk()?'checked':''}> Non</label></div>
 <div class="btns"><button class="b" type="submit">Enregistrer</button></div>${S.err?`<div class="err">${esc(S.err)}</div>`:''}</form>
 <div class="btns" style="margin-top:18px"><button class="b ghost" data-a="diag">Tester la connexion</button></div><pre id="diag" class="note" style="white-space:pre-wrap"></pre><p class="note" style="margin-top:18px">Code de l’espace enseignant : ${PIN} · code des référents d’ateliers : ${PIN_REF}. Ce code évite seulement que les élèves ouvrent cet espace sur la tablette ; ce n’est pas une protection forte.</p>
 <div class="btns" style="margin-top:18px"><button class="b red" data-a="reset">Effacer tous les classements d’ateliers</button>${inscr.some(d=>d.test)?'<button class="b red" data-a="purge">Supprimer les données de test</button>':''}</div>`;
@@ -527,7 +596,7 @@ S.view='ok';S.draft=null;clearTimeout(timer);timer=setTimeout(reset,9000);
 }catch(e){S.err=e&&e.message?e.message:(e&&e.code==='invalid_argument'?'Cette tablette ne peut pas enregistrer : vérifie le compte connecté (règles Firebase).':'Enregistrement impossible, réessaie.')}
 S.busy=false;render();
 }
-function reset(){clearTimeout(timer);S.view='choix';S.act=null;S.err='';S.draft=null;S.ok=null;render()}
+function reset(){clearTimeout(timer);S.view='choix';S.act=null;S.err='';S.draft=null;S.ok=null;if(!S.admin){S.edit=null;S.tmq=''}render()}
 async function setLettres(map){await db.doc('orga/lettres').set({map})}
 function assign(redraw){
 const eq=equipes();let map=redraw?{}:{...lettres};
@@ -570,6 +639,16 @@ if(a==='valid'&&S.ord){const k=S.ord.key,o=[...S.ord.list];try{await db.doc('cla
 if(a==='diag'){const p=$('#diag');if(p){p.textContent='Test en cours…';try{p.textContent=(await window.__diag()).join('\n')}catch(x){p.textContent='Erreur : '+x}}}
 if(a==='printall'){printFiches(LET.filter(L=>teamAt(L)))}
 if(a==='printone'){printFiches([b.dataset.l])}
+if(a==='edit'){const d=inscr.find(x=>x.id===id);if(d){S.edit={id,equipe:d.equipe||'',m:(d.eleves||[]).map(e=>({...e})),q:''};S.err='';render();const el=$('.edit');if(el)el.scrollIntoView({block:'center'})}}
+if(a==='edcancel'){const el=S.edit&&S.edit.eleve;S.edit=null;S.err='';if(el){S.view='team';render();const q=$('#tm-q');if(q)q.focus()}else render()}
+if(a==='team'){clearTimeout(timer);S.view='team';S.edit=null;S.tmq='';S.err='';render();const q=$('#tm-q');if(q)q.focus()}
+if(a==='tmback'){S.tmq='';reset()}
+if(a==='tmteam'){const d=inscr.find(x=>x.id===id);if(d&&d.activite==='defis'){S.edit={id:d.id,equipe:d.equipe||'',m:(d.eleves||[]).map(e=>({...e})),q:'',eleve:true};S.err='';render()}}
+if(a==='edrm'&&S.edit){S.edit.m.splice(+b.dataset.i,1);render()}
+if(a==='edadd'&&S.edit){const e=eleves.find(x=>keyOf(x)===b.dataset.k);if(e&&S.edit.m.length<6){const o=used().get(keyOf(e));S.edit.m.push({nom:e.nom,prenom:e.prenom,classe:e.classe,from:o&&o.id!==S.edit.id?((ACTS.find(x=>x.id===o.activite)||{}).nom||''):''});S.edit.q='';render();const q=$('#ed-q');if(q)q.focus()}}
+if(a==='edsave'&&S.edit)edSave();
+if(a==='selok'&&S.sel){const ac=ACTS.find(x=>x.choix);const out=ofAct(ac.id).filter(d=>!S.sel.has(d.id));
+ if(out.length&&await ask('Retirer '+out.length+' élève(s) de « '+ac.nom+' » ? Ils redeviendront non inscrits et pourront choisir une autre activité.')){try{for(const d of out)await db.doc('inscriptions/'+d.id).delete();S.sel=null;render();await ask('Sélection validée : '+ac.cap+' élèves retenus.')}catch(x){await ask('Suppression incomplète, réessaie.')}}}
 if(a==='copyurl'){try{await navigator.clipboard.writeText(URL_APP);b.textContent='Lien copié ✓'}catch(x){b.textContent='Copie refusée'}}
 if(a==='install'&&desk){desk.install.request().then(()=>setupInstall()).catch(()=>{})}
 if(a==='openapp'&&desk&&desk.install.open){desk.install.open().catch(()=>{})}
@@ -586,7 +665,8 @@ if(!dl){await ask('Le téléchargement n’est pas disponible ici : utilise « C
 try{await dl.save({filename:'inscriptions-apres-midi-noel.csv',data:new Blob([txt],{type:'text/csv'})})}catch(e){}}
 if(a==='copy'){try{await navigator.clipboard.writeText(csvRows().map(r=>r.join('\t')).join('\n'));b.textContent='Copié ✓'}catch(e){b.textContent='Copie refusée'}}
 });
-document.addEventListener('input',ev=>{const t=ev.target;if(t.dataset&&t.dataset.s!==undefined&&S.draft){const i=+t.dataset.s;S.draft.m[i].q=t.value;const g=$('#sug'+i);if(g)g.innerHTML=sugHtml(i,t.value)}});
+document.addEventListener('change',ev=>{const t=ev.target;if(t.dataset&&t.dataset.a==='selchk'&&S.sel){if(t.checked)S.sel.add(t.dataset.id);else S.sel.delete(t.dataset.id);render()}});
+document.addEventListener('input',ev=>{const t=ev.target;if(t.id==='tm-q'){S.tmq=t.value;const g=$('#tm-list');if(g)g.innerHTML=tmList(t.value);return}if(t.id==='ed-name'&&S.edit){S.edit.equipe=t.value;return}if(t.id==='ed-q'&&S.edit){S.edit.q=t.value;const g=$('#ed-sug');if(g)g.innerHTML=edSug(t.value);return}if(t.dataset&&t.dataset.s!==undefined&&S.draft){const i=+t.dataset.s;S.draft.m[i].q=t.value;const g=$('#sug'+i);if(g)g.innerHTML=sugHtml(i,t.value)}});
 document.addEventListener('submit',async ev=>{ev.preventDefault();
 if(ev.target.id==='f')submit(ev.target);
 if(ev.target.id==='rg'){const fd=new FormData(ev.target);const raw=String(fd.get('liste')||'').trim();
@@ -595,7 +675,7 @@ if(raw){const L=raw.split(/\r?\n/).map(l=>l.split(/\t|;/).map(c=>c.trim())).filt
 if(!L.length){S.err='Liste illisible : colle trois colonnes Nom, Prénom, Classe.';render();return}
 if(!await ask(`Remplacer la liste par ces ${L.length} élèves ?`))return;
 await db.doc('orga/eleves').set({liste:L.map(r=>({n:r[0].toUpperCase(),p:r[1],c:r[2]}))})}
-await db.doc('orga/config').set({ouvert:fd.get('ouvert')!=='0'});S.err='';await ask('Réglages enregistrés.')}catch(e){S.err='Enregistrement impossible : '+((e&&(e.code||e.message))||e);render()}}
+await db.doc('orga/config').set({ouvert:fd.get('ouvert')!=='0',equipesModif:fd.get('modif')!=='0'});S.err='';await ask('Réglages enregistrés.')}catch(e){S.err='Enregistrement impossible : '+((e&&(e.code||e.message))||e);render()}}
 });
 
 /* ---------- DONNÉES ---------- */
@@ -632,7 +712,7 @@ dl=await claude.use('downloads').catch(()=>null);
 claude.use('desktop').then(d=>{desk=d;if(d&&d.app&&d.app.dock){d.app.dock.setIcon(appIcon()).catch(()=>{})}if(S.tab==='installer')setupInstall()}).catch(()=>{});
 if(!db){setStatus('Hors ligne');render();return}
 const to=setTimeout(()=>setStatus('Connexion lente…'),10000);
-const typing=()=>S.view==='form'&&!S.admin;
+const typing=()=>(S.view==='form'&&!S.admin)||(!S.admin&&S.view==='team'&&document.activeElement&&/^(tm-|ed-)/.test(document.activeElement.id||''))||(S.admin&&S.edit&&document.activeElement&&/^ed-/.test(document.activeElement.id||''));
 const rerender=()=>{if(typing())return;/* ne pas effacer une saisie en cours */render()};
 db.collection('inscriptions').onSnapshot(s=>{inscr=s.docs.filter(d=>d.exists).map(d=>({id:d.id,...d.data()}));if(!s.metadata.fromCache){clearTimeout(to);setStatus('En direct · '+inscr.reduce((n,d)=>n+(d.eleves||[]).length,0)+' inscrits');if(desk&&desk.app&&desk.app.dock)desk.app.dock.setBadge(String(inscr.reduce((n,d)=>n+(d.eleves||[]).length,0))).catch(()=>{})}loaded=true;rerender()},e=>{clearTimeout(to);setStatus('Liste indisponible')});
 db.doc('orga/eleves').onSnapshot(s=>{const l=(s.exists&&Array.isArray(s.data().liste))?s.data().liste:[];eleves=l.map(r=>Array.isArray(r)?{nom:r[0],prenom:r[1],classe:r[2]}:(r&&typeof r==='object')?{nom:r.n,prenom:r.p,classe:r.c}:null).filter(e=>e&&e.nom&&e.prenom&&e.classe).map(e=>({nom:String(e.nom),prenom:String(e.prenom),classe:String(e.classe)}));rerender()},()=>{});
