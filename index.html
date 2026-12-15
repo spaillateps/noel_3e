@@ -180,6 +180,9 @@ tr.top td{background:light-dark(#fff7e0,#2a2410)}
 .tmhead em{font-style:normal;font-size:12px;font-weight:800;padding:3px 8px;border-radius:99px;background:light-dark(#e6f2ea,#173527);color:light-dark(#155540,#9fe0bd);white-space:nowrap}
 .tmhead em.full{background:light-dark(#fde8ea,#3a1519);color:light-dark(#a3182a,#ff9aa5)}
 .tmmem{font-size:13px;color:var(--mute);line-height:1.4}
+.tn{display:flex;flex-direction:column;line-height:1.2;min-width:0}.tn small{font-size:12.5px;font-weight:600;color:var(--mute);margin-top:2px}
+.balok{background:light-dark(#e6f2ea,#173527);color:light-dark(#155540,#9fe0bd);font-weight:700;padding:10px 14px;border-radius:10px;margin:0 0 12px}
+.balko{background:light-dark(#fde8ea,#3a1519);color:light-dark(#a3182a,#ffb3bb);font-weight:700;padding:10px 14px;border-radius:10px;margin:0 0 12px}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:16px;z-index:9}
 .modal .panel{max-width:420px;width:100%}
 .scroll{overflow-x:auto}
@@ -450,9 +453,11 @@ const rep=Object.entries(m).filter(([k,v])=>v>1);if(!Object.keys(m).length)retur
 return rep.length?`<b>Avec les équipes actuelles : ${rep.length} paire(s) se rencontrent plus d’une fois sur les ateliers notés (${rep.map(([k,v])=>k[0]+'–'+k[1]+' ×'+v).join(', ')}).</b>`:'<b>Avec les équipes actuelles : aucune rencontre en double sur les ateliers notés.</b>'}
 function admPlanning(){
 const eq=equipes(),sans=eq.filter(d=>!letterOf(d.id));
+const cur=balOf(lettres),pl=planLettres(false),okBal=!sans.length&&cur.mx-cur.mn<=1;
 let h=`<p>${eq.length} équipe(s) inscrite(s) sur 25. ${sans.length?`<b>${sans.length} sans lettre.</b>`:'Toutes les équipes ont une lettre.'}</p>
-<div class="btns" style="margin-bottom:18px"><button class="b" data-a="assign">${Object.keys(lettres).length?'Compléter les lettres':'Attribuer les lettres'}</button><button class="b ghost" data-a="redraw">Nouveau tirage au sort</button></div>
-<p class="note" style="margin-bottom:18px">Chaque équipe passe sur les 5 ateliers. L’atelier Photos ne rapporte pas de points : les rencontres répétées y sont placées en priorité. Jusqu’à 20 équipes (lettres A à T), aucune équipe n’en recroise une autre. Au-delà, quelques rencontres répétées restent inévitables sur les ateliers notés. ${repeatsNote()}</p>`;
+${Object.keys(lettres).length?(okBal?`<div class="balok">Ateliers équilibrés : ${cur.mn===cur.mx?cur.mn:cur.mn+' ou '+cur.mx} équipes par atelier à chaque temps.</div>`:`<div class="balko">${sans.length?'Des équipes n’ont pas de lettre.':'Ateliers déséquilibrés : de '+cur.mn+' à '+cur.mx+' équipes selon l’atelier.'} Touche « Équilibrer les ateliers »${pl.changed?` (${pl.changed} équipe${pl.changed>1?'s changent':' change'} de lettre : fiches de route à réimprimer)`:''}.</div>`):''}
+<div class="btns" style="margin-bottom:18px"><button class="b" data-a="assign">${Object.keys(lettres).length?'Équilibrer les ateliers':'Attribuer les lettres'}</button><button class="b ghost" data-a="redraw">Nouveau tirage au sort</button></div>
+<p class="note" style="margin-bottom:18px">Chaque équipe passe sur les 5 ateliers. Les lettres sont choisies pour que chaque atelier accueille le même nombre d’équipes (à une près) à chaque temps, quel que soit le nombre d’équipes. L’atelier Photos ne rapporte pas de points : les rencontres répétées y sont placées en priorité. ${repeatsNote()}</p>`;
 CR.forEach((c,s)=>{h+=`<div class="slot"><h3>Temps ${s+1} <span>${c}</span></h3><div class="scroll"><table><thead><tr>${AT.map(a=>`<th>${a.nom}<br><span style="font-weight:400">${a.salle}</span></th>`).join('')}</tr></thead><tbody><tr>`+
 AT.map((a,ai)=>`<td>${ROT[s].map(r=>r[ai]).map(L=>{const t=teamAt(L);return t?`<div class="cell"><span class="tag">${L}</span>${esc(t.equipe)}</div>`:''}).join('')||'<span class="note">—</span>'}</td>`).join('')+'</tr></tbody></table></div></div>'});
 h+=`<div class="box"><h3>Fin d’après-midi</h3><p class="note" style="margin-top:6px">15h45 : retour au point de rendez-vous, puis annonce du classement depuis l’onglet Résultats (horaire de fin à ajuster).</p></div>`;
@@ -480,6 +485,7 @@ rows.forEach(r=>r.rang=1+rows.filter(o=>o.tot>r.tot).length);
 return rows;
 }
 function curSlot(){const d=new Date(),m=d.getHours()*60+d.getMinutes();return m<START[0]?0:Math.min(4,Math.floor((m-START[0])/20))}
+function prenoms(L){const t=teamAt(L);return t?(t.eleves||[]).map(e=>esc(e.prenom)).join(', '):''}
 function rankWidget(){
 if(!LET.some(L=>teamAt(L)))return '<p>Les lettres des équipes ne sont pas encore attribuées (onglet Planning des défis de l’espace enseignant).</p>';
 if(S.slot==null)S.slot=curSlot();
@@ -493,8 +499,8 @@ let h=`<p class="step" style="margin-bottom:8px">Atelier</p><div class="chips">$
 <p class="step" style="margin-bottom:8px">Période</p><div class="chips">${CR.map((c,s)=>`<button data-a="slot" data-id="${s}" aria-pressed="${S.slot===s}">${clsm[at.id+'-'+s]?'✓ ':''}Temps ${s+1} · ${c}</button>`).join('')}</div>`;
 h+=`<div class="box rank"><h3>${at.nom} — Temps ${S.slot+1}<small>${done&&!S.ord.dirty?'Classement enregistré ✓':S.ord.dirty?'Pas encore validé':'À compléter'}</small></h3>`;
 if(!teams.length)return h+'<p class="note">Aucune équipe sur cette période.</p></div>';
-if(rest.length)h+=`<p class="note">Touche les équipes dans l’ordre d’arrivée, de la 1re à la dernière.</p><div class="pool">${rest.map(L=>`<button data-a="rk" data-l="${L}"><span class="tag">${L}</span>${esc(teamAt(L).equipe)}</button>`).join('')}</div>`;
-if(list.length)h+=`<ol class="podium">${list.map((L,i)=>`<li><span class="pl">${PLACE(i+1)}</span><span class="cell"><span class="tag">${L}</span>${esc(teamAt(L).equipe)}</span><b class="pts">${PTS[i+1]||0} pts</b><span class="mv"><button data-a="up" data-i="${i}" aria-label="Monter" ${i?'':'disabled'}>↑</button><button data-a="down" data-i="${i}" aria-label="Descendre" ${i<list.length-1?'':'disabled'}>↓</button><button data-a="unrk" data-i="${i}" aria-label="Retirer">✕</button></span></li>`).join('')}</ol>`;
+if(rest.length)h+=`<p class="note">Touche les équipes dans l’ordre d’arrivée, de la 1re à la dernière.</p><div class="pool">${rest.map(L=>`<button data-a="rk" data-l="${L}"><span class="tag">${L}</span><span class="tn"><span>${esc(teamAt(L).equipe)}</span><small>${prenoms(L)}</small></span></button>`).join('')}</div>`;
+if(list.length)h+=`<ol class="podium">${list.map((L,i)=>`<li><span class="pl">${PLACE(i+1)}</span><span class="cell"><span class="tag">${L}</span><span class="tn"><span>${esc(teamAt(L).equipe)}</span><small>${prenoms(L)}</small></span></span><b class="pts">${PTS[i+1]||0} pts</b><span class="mv"><button data-a="up" data-i="${i}" aria-label="Monter" ${i?'':'disabled'}>↑</button><button data-a="down" data-i="${i}" aria-label="Descendre" ${i<list.length-1?'':'disabled'}>↓</button><button data-a="unrk" data-i="${i}" aria-label="Retirer">✕</button></span></li>`).join('')}</ol>`;
 h+=`<div class="btns"><button class="b" data-a="valid" ${rest.length||!S.ord.dirty?'disabled':''}>Valider le classement</button>${list.length?'<button class="b ghost" data-a="rkreset">Recommencer</button>':''}</div>${S.err?`<div class="err" style="margin-top:10px">${esc(S.err)}</div>`:''}</div>`;
 return h;
 }
@@ -598,16 +604,17 @@ S.busy=false;render();
 }
 function reset(){clearTimeout(timer);S.view='choix';S.act=null;S.err='';S.draft=null;S.ok=null;if(!S.admin){S.edit=null;S.tmq=''}render()}
 async function setLettres(map){await db.doc('orga/lettres').set({map})}
-function assign(redraw){
-const eq=equipes();let map=redraw?{}:{...lettres};
-for(const k of Object.keys(map))if(!eq.some(d=>d.id===map[k]))delete map[k];
-let todo=eq.filter(d=>!Object.values(map).includes(d.id));
-if(redraw)todo=todo.map(d=>[Math.random(),d]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
-for(const d of todo){const L=LET.find(l=>!map[l]);if(L)map[L]=d.id}
-// tassement : garder les lettres contiguës A, B, C…
-const ids=LET.filter(l=>map[l]).map(l=>map[l]);const out={};ids.forEach((id,i)=>out[LET[i]]=id);
-return setLettres(out);
-}
+const BAL={"1": "U", "2": "GS", "3": "HLV", "4": "HLUV", "5": "ADIJR", "6": "NOUVWY", "7": "CNOPSTU", "8": "BEFHKLMQ", "9": "ADHIJKLMR", "10": "GHKLMNPQST", "11": "ADGIJLNPRST", "12": "BCFHLNOPQSTU", "13": "BCDEFHJKLMOQR", "14": "ABCDEFGIJNOPST", "15": "ABCDEFGIJNOPRST", "16": "BCDEFGHKLMNOPQST", "17": "BCEFGHJKLMNOPQRST", "18": "ABCEFGHIKLMNOPQRST", "19": "ABCDEFGHIJKLMOPQRST", "20": "ABCDEFGHIJKLMNOPQRST", "21": "ABCDEFGHIJKLMNOPQRSTW", "22": "ABCDEFGHIJKLMNOPQRSTVW", "23": "ABCDEFGHIJKLMNOPQRSTUWY", "24": "ABCDEFGHIJKLMNOPQRSTUWXY", "25": "ABCDEFGHIJKLMNOPQRSTUVWXY"};
+function balOf(map){const c=CR.map(()=>AT.map(()=>0));for(const L of Object.keys(map)){if(!map[L])continue;CR.forEach((x,s)=>{const row=ROT[s].find(r=>r.includes(L));if(row)c[s][row.indexOf(L)]++})}
+let mn=99,mx=0;c.forEach(r=>r.forEach(v=>{mn=Math.min(mn,v);mx=Math.max(mx,v)}));return {mn,mx}}
+function planLettres(redraw){const eq=equipes();const n=Math.min(eq.length,25);const tgt=(BAL[n]||'').split('');
+const map={};const keep=redraw?[]:eq.filter(d=>{const L=letterOf(d.id);return L&&tgt.includes(L)});
+keep.forEach(d=>map[letterOf(d.id)]=d.id);
+let todo=eq.filter(d=>!keep.includes(d));if(redraw)todo=todo.map(d=>[Math.random(),d]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+const free=tgt.filter(L=>!map[L]);todo.forEach((d,i)=>{if(free[i])map[free[i]]=d.id});
+const changed=eq.filter(d=>{const old=letterOf(d.id);const nw=Object.keys(map).find(k=>map[k]===d.id)||'';return old&&old!==nw}).length;
+return {map,changed}}
+function assign(redraw){return setLettres(planLettres(redraw).map)}
 function csvRows(){
 const r=[['Activité','Statut','Équipe','Lettre','Nom','Prénom','Classe','Niveau']];
 for(const a of ACTS)for(const d of ofAct(a.id).sort((x,y)=>(x.t||0)-(y.t||0)))for(const e of d.eleves||[])r.push([a.nom,attentePos(d)?'Attente '+attentePos(d):'Inscrit',d.equipe||'',a.equipe?letterOf(d.id):'',e.nom,e.prenom,e.classe,d.niveau==='indif'?'6e ou 5e':(d.niveau||'')]);
