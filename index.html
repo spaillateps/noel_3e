@@ -183,6 +183,7 @@ tr.top td{background:light-dark(#fff7e0,#2a2410)}
 .tn{display:flex;flex-direction:column;line-height:1.2;min-width:0}.tn small{font-size:12.5px;font-weight:600;color:var(--mute);margin-top:2px}
 .balok{background:light-dark(#e6f2ea,#173527);color:light-dark(#155540,#9fe0bd);font-weight:700;padding:10px 14px;border-radius:10px;margin:0 0 12px}
 .balko{background:light-dark(#fde8ea,#3a1519);color:light-dark(#a3182a,#ffb3bb);font-weight:700;padding:10px 14px;border-radius:10px;margin:0 0 12px}
+.pool button.pdone{border-style:solid;border-color:#1f8a5b;background:light-dark(#e6f2ea,#173527)}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:16px;z-index:9}
 .modal .panel{max-width:420px;width:100%}
 .scroll{overflow-x:auto}
@@ -255,15 +256,16 @@ const ACTS=[
 {id:'gouter',nom:'Préparation du goûter',sous:'Préparer et servir le goûter',cap:15},
 {id:'photo',nom:'Reporter photo',sous:'Couvrir l’après-midi en images',cap:10},
 {id:'defis',nom:'Défis de Noël',sous:'Inscription par équipe de 4 à 6',cap:25,equipe:true}];
-const AT=[{id:'blind',nom:'Blind test',salle:'K103'},{id:'photos',nom:'Photos d’équipe',salle:'H201',libre:true},{id:'dance',nom:'Just Dance',salle:'H405'},{id:'cornhole',nom:'Cornhole',salle:'H404'},{id:'jeux',nom:'Tumblin’dice',salle:'K105'}];
-const CR=['14h10 – 14h25','14h30 – 14h45','14h50 – 15h05','15h10 – 15h25','15h30 – 15h45'];
-const ROT=['IAFDB OCJEH QGKMP SLTNR XWVUY', 'ABDCF EJLKG HNORI TQPSM WXYVU', 'FEAGC LIBHD NKMJQ RPSOT YUWXV', 'BMCAE DOHFJ GRIPL KTNQS UVXYW', 'CDEBA JFGIK MHQLN PSRTO VYUWX'].map(t=>t.split(' '));
+const AT=[{id:'photos',nom:'Stand Photo',salle:'H201',prof:'Justine',libre:true},{id:'dance',nom:'Just Dance',salle:'H405',prof:'Véro'},{id:'jeux',nom:'Tumblin’ dice',salle:'K105',prof:'MC'},{id:'blind',nom:'Blind test',salle:'K104',prof:'Manon'},{id:'timesup',nom:'Times Up',salle:'K103',prof:'Céline'},{id:'cornhole',nom:'Cornhole',salle:'H404',prof:'Sylvain'}];
+const CR=['14h00 – 14h15','14h20 – 14h35','14h40 – 14h55','15h00 – 15h15','15h20 – 15h35','15h40 – 15h55'];
+const PLAN={"A": [5, 4, 2, 3, 0, 1], "B": [2, 0, 3, 1, 4, 5], "C": [0, 5, 1, 3, 2, 4], "D": [1, 5, 4, 0, 3, 2], "E": [2, 1, 4, 3, 5, 0], "F": [4, 2, 5, 1, 0, 3], "G": [3, 5, 4, 2, 0, 1], "H": [5, 1, 3, 4, 2, 0], "I": [5, 0, 1, 2, 4, 3], "J": [0, 4, 2, 5, 1, 3], "K": [3, 0, 5, 1, 2, 4], "L": [0, 2, 5, 4, 3, 1], "M": [1, 2, 0, 3, 5, 4], "N": [4, 1, 5, 2, 3, 0], "O": [2, 4, 1, 0, 3, 5], "P": [1, 3, 2, 0, 4, 5], "Q": [3, 5, 2, 4, 1, 0], "R": [2, 4, 0, 1, 5, 3], "S": [5, 3, 0, 2, 1, 4], "T": [0, 2, 3, 5, 4, 1], "U": [1, 3, 4, 5, 2, 0], "V": [4, 1, 3, 0, 5, 2], "W": [4, 3, 0, 5, 1, 2], "X": [3, 0, 1, 4, 2, 5], "Y": [1, 4, 5, 3, 0, 2]};
+const grp=(s,ai)=>Object.keys(PLAN).filter(L=>PLAN[L][s]===ai).sort();
 const LET='ABCDEFGHIJKLMNOPQRSTUVWXY'.split('');
 const PTS={1:10,2:5,3:3,4:2,5:1};
 const ATP=()=>AT.filter(a=>!a.libre);
 const PIN='1225',PIN_REF='2512';
 const PLACE=n=>n===1?'1er':n+'e';
-const START=[850,870,890,910,930];
+const START=[840,860,880,900,920,940];
 const DEF_CLASSES=['3A','3B','3C','3D','3E'];
 const tabId='t'+Math.random().toString(36).slice(2);
 const $=s=>document.querySelector(s);
@@ -448,7 +450,7 @@ for(const c of classes()){const all=eleves.filter(e=>e.classe===c),nc=non.filter
 h+=`<div class="box"><h3>${esc(c)}<small>${nc.length} / ${all.length} non inscrit(s)</small></h3><ul class="list">${nc.length?nc.map(e=>`<li><span>${esc(e.nom)} ${esc(e.prenom)}</span></li>`).join(''):'<li><span class="note" style="margin:0">Toute la classe est inscrite ✓</span></li>'}</ul></div>`}
 return h+'</div>';
 }
-function repeatsNote(){const m={};CR.forEach((c,s)=>AT.forEach((a,ai)=>{if(a.libre)return;const g=ROT[s].map(r=>r[ai]).filter(L=>teamAt(L));for(let x=0;x<g.length;x++)for(let y=x+1;y<g.length;y++){const k=g[x]+g[y];m[k]=(m[k]||0)+1}}));
+function repeatsNote(){const m={};CR.forEach((c,s)=>AT.forEach((a,ai)=>{if(a.libre)return;const g=grp(s,ai).filter(L=>teamAt(L));for(let x=0;x<g.length;x++)for(let y=x+1;y<g.length;y++){const k=g[x]+g[y];m[k]=(m[k]||0)+1}}));
 const rep=Object.entries(m).filter(([k,v])=>v>1);if(!Object.keys(m).length)return '';
 return rep.length?`<b>Avec les équipes actuelles : ${rep.length} paire(s) se rencontrent plus d’une fois sur les ateliers notés (${rep.map(([k,v])=>k[0]+'–'+k[1]+' ×'+v).join(', ')}).</b>`:'<b>Avec les équipes actuelles : aucune rencontre en double sur les ateliers notés.</b>'}
 function admPlanning(){
@@ -457,13 +459,13 @@ const cur=balOf(lettres),pl=planLettres(false),okBal=!sans.length&&cur.mx-cur.mn
 let h=`<p>${eq.length} équipe(s) inscrite(s) sur 25. ${sans.length?`<b>${sans.length} sans lettre.</b>`:'Toutes les équipes ont une lettre.'}</p>
 ${Object.keys(lettres).length?(okBal?`<div class="balok">Ateliers équilibrés : ${cur.mn===cur.mx?cur.mn:cur.mn+' ou '+cur.mx} équipes par atelier à chaque temps.</div>`:`<div class="balko">${sans.length?'Des équipes n’ont pas de lettre.':'Ateliers déséquilibrés : de '+cur.mn+' à '+cur.mx+' équipes selon l’atelier.'} Touche « Équilibrer les ateliers »${pl.changed?` (${pl.changed} équipe${pl.changed>1?'s changent':' change'} de lettre : fiches de route à réimprimer)`:''}.</div>`):''}
 <div class="btns" style="margin-bottom:18px"><button class="b" data-a="assign">${Object.keys(lettres).length?'Équilibrer les ateliers':'Attribuer les lettres'}</button><button class="b ghost" data-a="redraw">Nouveau tirage au sort</button></div>
-<p class="note" style="margin-bottom:18px">Chaque équipe passe sur les 5 ateliers. Les lettres sont choisies pour que chaque atelier accueille le même nombre d’équipes (à une près) à chaque temps, quel que soit le nombre d’équipes. L’atelier Photos ne rapporte pas de points : les rencontres répétées y sont placées en priorité. ${repeatsNote()}</p>`;
-CR.forEach((c,s)=>{h+=`<div class="slot"><h3>Temps ${s+1} <span>${c}</span></h3><div class="scroll"><table><thead><tr>${AT.map(a=>`<th>${a.nom}<br><span style="font-weight:400">${a.salle}</span></th>`).join('')}</tr></thead><tbody><tr>`+
-AT.map((a,ai)=>`<td>${ROT[s].map(r=>r[ai]).map(L=>{const t=teamAt(L);return t?`<div class="cell"><span class="tag">${L}</span>${esc(t.equipe)}</div>`:''}).join('')||'<span class="note">—</span>'}</td>`).join('')+'</tr></tbody></table></div></div>'});
-h+=`<div class="box"><h3>Fin d’après-midi</h3><p class="note" style="margin-top:6px">15h45 : retour au point de rendez-vous, puis annonce du classement depuis l’onglet Résultats (horaire de fin à ajuster).</p></div>`;
+<p class="note" style="margin-bottom:18px">Chaque équipe fait les 6 ateliers : le Stand Photo (sans points) et les 5 ateliers notés. Les lettres sont choisies pour que chaque atelier accueille le même nombre d’équipes (à une près) à chaque temps, quel que soit le nombre d’équipes. ${repeatsNote()}</p>`;
+CR.forEach((c,s)=>{h+=`<div class="slot"><h3>Temps ${s+1} <span>${c}</span></h3><div class="scroll"><table><thead><tr>${AT.map(a=>`<th>${a.nom}<br><span style="font-weight:400">${a.prof}</span><br><span style="font-weight:400">${a.salle}</span></th>`).join('')}</tr></thead><tbody><tr>`+
+AT.map((a,ai)=>`<td>${grp(s,ai).map(L=>{const t=teamAt(L);return t?`<div class="cell"><span class="tag">${L}</span>${esc(t.equipe)}</div>`:''}).join('')||'<span class="note">—</span>'}</td>`).join('')+'</tr></tbody></table></div></div>'});
+h+=`<div class="box"><h3>Fin d’après-midi</h3><p class="note" style="margin-top:6px">15h55 : retour au point de rendez-vous, puis annonce du classement depuis l’onglet Résultats (horaire de fin à ajuster).</p></div>`;
 return h;
 }
-function parcoursDe(L){return CR.map((c,s)=>{const row=ROT[s].find(r=>r.includes(L));return {c,a:AT[row.indexOf(L)]}})}
+function parcoursDe(L){return CR.map((c,s)=>({c,a:AT[PLAN[L][s]]}))}
 function admParcours(){
 const Ls=LET.filter(L=>teamAt(L));
 if(!Ls.length)return '<p>Attribue d’abord les lettres dans l’onglet Planning des défis.</p>';
@@ -473,7 +475,7 @@ function ficheHtml(L){const t=teamAt(L);if(!t)return '';
 const el=(t.eleves||[]).slice().sort((a,b)=>String(a.nom).localeCompare(String(b.nom),'fr'));
 return `<section class="sheet"><div class="sh-top"><div class="sh-let">${L}</div><div class="sh-tt"><div class="sh-k">Défis de Noël · vendredi 18 décembre · fiche de route</div><div class="sh-name">${esc(t.equipe)}</div></div></div>
 <div class="sh-mem">${el.map(e=>`<span>${esc(e.prenom)} ${esc(e.nom)} <i>${esc(e.classe)}</i></span>`).join('')}</div>
-<table class="sh-tab"><thead><tr><th>Temps</th><th>Horaire</th><th>Atelier</th><th>Salle</th></tr></thead><tbody>${parcoursDe(L).map((p,i)=>`<tr><td>${i+1}</td><td>${p.c}</td><td>${p.a.nom}${p.a.libre?' <i>(sans points)</i>':''}</td><td class="sh-salle">${p.a.salle}</td></tr>`).join('')}</tbody></table>
+<table class="sh-tab"><thead><tr><th>Temps</th><th>Horaire</th><th>Atelier</th><th>Salle</th></tr></thead><tbody>${parcoursDe(L).map((p,i)=>`<tr><td>${i+1}</td><td>${p.c}</td><td>${p.a.nom} <i>· ${p.a.prof}</i>${p.a.libre?' <i>(sans points)</i>':''}</td><td class="sh-salle">${p.a.salle}</td></tr>`).join('')}</tbody></table>
 <div class="sh-foot">Entre deux ateliers : 5 minutes pour rejoindre la salle suivante. Garde cette fiche avec toi.</div></section>`}
 function printHtml(Ls){const p=$('#print');if(!p||!Ls.length)return;p.innerHTML=Ls.map(ficheHtml).join('');setTimeout(()=>{try{window.print()}catch(e){ask('Impression impossible depuis cet appareil.')}},150)}
 const isMobile=()=>/iPad|iPhone|iPod|Android/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -498,7 +500,7 @@ async function pdfFiches(Ls){const {PDFDocument,StandardFonts,rgb}=await loadPdf
   ['Temps','Horaire','Atelier','Salle'].forEach((hd,k)=>page.drawText(hd,{x:x+mm(cols[k]+3),y:Y(ty+5.5),size:10,font:B,color:c(255,255,255)}));ty+=8;
   parcoursDe(L).forEach((p,k)=>{page.drawText(String(k+1),{x:x+mm(cols[0]+3),y:Y(ty+7),size:12,font:F,color:c(20,20,20)});
    page.drawText(pclean(p.c),{x:x+mm(cols[1]+3),y:Y(ty+7),size:12,font:B,color:c(20,20,20)});
-   page.drawText(pclean(p.a.nom+(p.a.libre?' (sans points)':'')),{x:x+mm(cols[2]+3),y:Y(ty+7),size:12,font:F,color:c(20,20,20)});
+   page.drawText(pclean(p.a.nom+' - '+p.a.prof+(p.a.libre?' (sans points)':'')),{x:x+mm(cols[2]+3),y:Y(ty+7),size:12,font:F,color:c(20,20,20)});
    page.drawText(pclean(p.a.salle),{x:x+mm(cols[3]+3),y:Y(ty+7.6),size:15,font:B,color:c(212,42,58)});
    page.drawLine({start:{x,y:Y(ty+11)},end:{x:x+w,y:Y(ty+11)},thickness:0.6,color:c(200,200,200)});ty+=11});
   page.drawText(pclean('Entre deux ateliers : 5 minutes pour rejoindre la salle suivante. Garde cette fiche avec toi.'),{x,y:Y(139),size:9,font:F,color:c(90,90,90)});
@@ -515,27 +517,32 @@ async function printFiches(Ls){if(!Ls.length)return;
  const ok=await sharePdf();
  if(!ok)$('#modal').innerHTML=`<div class="modal"><div class="panel"><p style="margin-top:0;font-weight:700">Le PDF des fiches est prêt (${Ls.length} fiche${Ls.length>1?'s':''}).</p><p class="note">Touche « Partager », puis choisis « Imprimer ».</p><div class="btns"><button class="b" data-a="pdfshare">Partager / Imprimer</button><button class="b ghost" data-a="pdfclose">Fermer</button></div></div></div>`}
 window.addEventListener('afterprint',()=>{const p=$('#print');if(p)p.innerHTML=''});
-function slotOf(L,ai){return ROT.findIndex(sl=>sl.some(r=>r[ai]===L))}
+function slotOf(L,ai){return PLAN[L]?PLAN[L].indexOf(ai):-1}
 function totals(){
-const rows=LET.filter(L=>teamAt(L)).map(L=>{const pts=AT.map((a,ai)=>{if(a.libre)return null;const o=(clsm[a.id+'-'+slotOf(L,ai)]||{}).ordre||[];const i=o.indexOf(L);return i>=0?PTS[i+1]||0:0});return {L,t:teamAt(L),pts,tot:pts.reduce((x,y)=>x+(y||0),0)}});
+const rows=LET.filter(L=>teamAt(L)).map(L=>{const pts=AT.map((a,ai)=>{if(a.libre)return null;const sl=slotOf(L,ai);if(sl<0)return -1;const o=(clsm[a.id+'-'+sl]||{}).ordre||[];const i=o.indexOf(L);return i>=0?PTS[i+1]||0:0});return {L,t:teamAt(L),pts,tot:pts.reduce((x,y)=>x+(y>0?y:0),0)}});
 rows.sort((a,b)=>b.tot-a.tot||a.L.localeCompare(b.L));
 rows.forEach(r=>r.rang=1+rows.filter(o=>o.tot>r.tot).length);
 return rows;
 }
-function curSlot(){const d=new Date(),m=d.getHours()*60+d.getMinutes();return m<START[0]?0:Math.min(4,Math.floor((m-START[0])/20))}
+function curSlot(){const d=new Date(),m=d.getHours()*60+d.getMinutes();return m<START[0]?0:Math.min(CR.length-1,Math.floor((m-START[0])/20))}
 function prenoms(L){const t=teamAt(L);return t?(t.eleves||[]).map(e=>esc(e.prenom)).join(', '):''}
+function photoWidget(at,teams){const key=at.id+'-'+S.slot,done=new Set(((clsm[key]||{}).faites)||[]);
+let h=`<div class="box rank"><h3>${at.nom} — Temps ${S.slot+1} · ${at.prof}<small>${done.size}/${teams.length} photo${teams.length>1?'s':''} faite${done.size>1?'s':''}</small></h3><p class="note">Pas de points pour cet atelier. Touche une équipe quand sa photo est faite.</p>`;
+if(!teams.length)return h+'<p class="note">Aucune équipe sur cette période.</p></div>';
+return h+`<div class="pool">${teams.map(L=>`<button data-a="photo" data-l="${L}" class="${done.has(L)?'pdone':''}"><span class="tag">${L}</span><span class="tn"><span>${esc(teamAt(L).equipe)}</span><small>${prenoms(L)}</small></span><span style="margin-left:auto;font-size:20px">${done.has(L)?'✓':''}</span></button>`).join('')}</div></div>`}
 function rankWidget(){
 if(!LET.some(L=>teamAt(L)))return '<p>Les lettres des équipes ne sont pas encore attribuées (onglet Planning des défis de l’espace enseignant).</p>';
 if(S.slot==null)S.slot=curSlot();
-if(!ATP().some(a=>a.id===S.atel))S.atel=ATP()[0].id;
+if(!AT.some(a=>a.id===S.atel))S.atel=ATP()[0].id;
 const ai=AT.findIndex(a=>a.id===S.atel),at=AT[ai],key=at.id+'-'+S.slot;
-const teams=ROT[S.slot].map(r=>r[ai]).filter(L=>teamAt(L));
+const teams=grp(S.slot,ai).filter(L=>teamAt(L));
 const saved=(clsm[key]||{}).ordre||[];
 if(!S.ord||S.ord.key!==key||!S.ord.dirty)S.ord={key,list:saved.filter(L=>teams.includes(L)),dirty:false};
 const list=S.ord.list,rest=teams.filter(L=>!list.includes(L)),done=!!clsm[key];
-let h=`<p class="step" style="margin-bottom:8px">Atelier</p><div class="chips">${ATP().map(a=>`<button data-a="atel" data-id="${a.id}" aria-pressed="${S.atel===a.id}">${a.nom} · ${a.salle}</button>`).join('')}</div><p class="note" style="margin:-6px 0 12px">L’atelier Photos d’équipe ne donne pas de points : rien à saisir.</p>
+let h=`<p class="step" style="margin-bottom:8px">Atelier</p><div class="chips">${AT.map(a=>`<button data-a="atel" data-id="${a.id}" aria-pressed="${S.atel===a.id}">${a.nom} · ${a.salle} · ${a.prof}</button>`).join('')}</div>
 <p class="step" style="margin-bottom:8px">Période</p><div class="chips">${CR.map((c,s)=>`<button data-a="slot" data-id="${s}" aria-pressed="${S.slot===s}">${clsm[at.id+'-'+s]?'✓ ':''}Temps ${s+1} · ${c}</button>`).join('')}</div>`;
-h+=`<div class="box rank"><h3>${at.nom} — Temps ${S.slot+1}<small>${done&&!S.ord.dirty?'Classement enregistré ✓':S.ord.dirty?'Pas encore validé':'À compléter'}</small></h3>`;
+if(at.libre)return h+photoWidget(at,teams);
+h+=`<div class="box rank"><h3>${at.nom} — Temps ${S.slot+1} · ${at.prof}<small>${done&&!S.ord.dirty?'Classement enregistré ✓':S.ord.dirty?'Pas encore validé':'À compléter'}</small></h3>`;
 if(!teams.length)return h+'<p class="note">Aucune équipe sur cette période.</p></div>';
 if(rest.length)h+=`<p class="note">Touche les équipes dans l’ordre d’arrivée, de la 1re à la dernière.</p><div class="pool">${rest.map(L=>`<button data-a="rk" data-l="${L}"><span class="tag">${L}</span><span class="tn"><span>${esc(teamAt(L).equipe)}</span><small>${prenoms(L)}</small></span></button>`).join('')}</div>`;
 if(list.length)h+=`<ol class="podium">${list.map((L,i)=>`<li><span class="pl">${PLACE(i+1)}</span><span class="cell"><span class="tag">${L}</span><span class="tn"><span>${esc(teamAt(L).equipe)}</span><small>${prenoms(L)}</small></span></span><b class="pts">${PTS[i+1]||0} pts</b><span class="mv"><button data-a="up" data-i="${i}" aria-label="Monter" ${i?'':'disabled'}>↑</button><button data-a="down" data-i="${i}" aria-label="Descendre" ${i<list.length-1?'':'disabled'}>↓</button><button data-a="unrk" data-i="${i}" aria-label="Retirer">✕</button></span></li>`).join('')}</ol>`;
@@ -553,8 +560,8 @@ const el=$('#chrono');
 if(!el||!S.ref||S.admin){document.body.classList.remove('alerte');return}
 const p=phase(),al=p.k==='atelier'&&p.rest<=120;
 let lab,big='',sub;
-if(p.k==='jour'){lab='Après-midi de Noël';big=p.dd===1?'Demain':'J-'+p.dd;sub='vendredi 18 décembre, début des ateliers à 14h10'}
-else if(p.k==='avant'){lab='Avant le début';big=fmt(p.rest);sub='avant le Temps 1 (14h10)'}
+if(p.k==='jour'){lab='Après-midi de Noël';big=p.dd===1?'Demain':'J-'+p.dd;sub='vendredi 18 décembre, début des ateliers à 14h00'}
+else if(p.k==='avant'){lab='Avant le début';big=fmt(p.rest);sub='avant le Temps 1 (14h00)'}
 else if(p.k==='pause'){lab=`Rotation avant le Temps ${p.s+1}`;big=fmt(p.rest);sub=`les équipes changent d’atelier · début à ${CR[p.s].split(' – ')[0]}`}
 else if(p.k==='atelier'){lab=`Temps ${p.s+1} · ${CR[p.s]}`;big=fmt(p.rest);sub=al?'Plus que 2 minutes : termine ton atelier !':'avant la fin de l’atelier'}
 else{lab='Ateliers terminés';big='✓';sub='pense à valider tes classements'}
@@ -564,9 +571,9 @@ document.body.classList.toggle('alerte',al);
 setInterval(tick,1000);
 function standingsHtml(){
 if(!LET.some(L=>teamAt(L)))return '';
-const nb=Object.keys(clsm).length,tot=ATP().length*CR.length;
+const nb=ATP().reduce((n,a)=>n+CR.filter((c,s)=>clsm[a.id+'-'+s]).length,0),tot=ATP().reduce((n,a,i)=>n+CR.filter((c,s)=>grp(s,AT.indexOf(a)).some(L=>teamAt(L))).length,0);
 return '<h3 style="margin:26px 0 4px;font-size:24px">Classement général</h3><p class="note" style="margin:0 0 10px">'+nb+' classement(s) saisi(s) sur '+tot+'. Mis à jour en direct.</p><div class="scroll"><table><thead><tr><th class="n">Rang</th><th>Équipe</th>'+ATP().map(a=>`<th class="n">${a.nom}</th>`).join('')+'<th class="n">Total</th></tr></thead><tbody>'+
-totals().map(r=>`<tr${r.rang<=3?' class="top"':''}><td class="n"><b>${r.rang}</b></td><td><span class="cell"><span class="tag">${r.L}</span>${esc(r.t.equipe)}</span></td>${r.pts.filter(p=>p!==null).map(p=>`<td class="n">${p||''}</td>`).join('')}<td class="n"><b>${r.tot}</b></td></tr>`).join('')+'</tbody></table></div>';
+totals().map(r=>`<tr${r.rang<=3?' class="top"':''}><td class="n"><b>${r.rang}</b></td><td><span class="cell"><span class="tag">${r.L}</span>${esc(r.t.equipe)}</span></td>${r.pts.filter(p=>p!==null).map(p=>`<td class="n">${p<0?'<span class="note" title="Atelier non fait par cette équipe">—</span>':(p||'')}</td>`).join('')}<td class="n"><b>${r.tot}</b></td></tr>`).join('')+'</tbody></table></div>';
 }
 function renderRef(){
 setTimeout(tick,0);
@@ -642,9 +649,9 @@ S.busy=false;render();
 }
 function reset(){clearTimeout(timer);S.view='choix';S.act=null;S.err='';S.draft=null;S.ok=null;if(!S.admin){S.edit=null;S.tmq=''}render()}
 async function setLettres(map){await db.doc('orga/lettres').set({map})}
-const BAL={"1": "U", "2": "GS", "3": "HLV", "4": "HLUV", "5": "ADIJR", "6": "NOUVWY", "7": "CNOPSTU", "8": "BEFHKLMQ", "9": "ADHIJKLMR", "10": "GHKLMNPQST", "11": "ADGIJLNPRST", "12": "BCFHLNOPQSTU", "13": "BCDEFHJKLMOQR", "14": "ABCDEFGIJNOPST", "15": "ABCDEFGIJNOPRST", "16": "BCDEFGHKLMNOPQST", "17": "BCEFGHJKLMNOPQRST", "18": "ABCEFGHIKLMNOPQRST", "19": "ABCDEFGHIJKLMOPQRST", "20": "ABCDEFGHIJKLMNOPQRST", "21": "ABCDEFGHIJKLMNOPQRSTW", "22": "ABCDEFGHIJKLMNOPQRSTVW", "23": "ABCDEFGHIJKLMNOPQRSTUWY", "24": "ABCDEFGHIJKLMNOPQRSTUWXY", "25": "ABCDEFGHIJKLMNOPQRSTUVWXY"};
-function balOf(map){const c=CR.map(()=>AT.map(()=>0));for(const L of Object.keys(map)){if(!map[L])continue;CR.forEach((x,s)=>{const row=ROT[s].find(r=>r.includes(L));if(row)c[s][row.indexOf(L)]++})}
-let mn=99,mx=0;c.forEach(r=>r.forEach(v=>{mn=Math.min(mn,v);mx=Math.max(mx,v)}));return {mn,mx}}
+const BAL={"1": "N", "2": "BS", "3": "CLP", "4": "CLRW", "5": "GHMOW", "6": "CNQRTU", "7": "FGHMOPW", "8": "AFIMOQUV", "9": "EGHIKLOPW", "10": "DEFHIKOQTW", "11": "EGHIJKLMOPW", "12": "DHIKMNOPQRTW", "13": "DEHIKMNOPQRTW", "14": "ADEFHIKMNOPQTW", "15": "ADEFGHIKMNOPQTW", "16": "BCEFGHIJLOPQSUVY", "17": "ADEFGHIKMNOPQRTWX", "18": "ABDEFGHIJKLMOPSVWX", "19": "ABCEFGHIJKLMNOPQUVW", "20": "ABCDEFGHIJKLMOPQSTVW", "21": "ABCDEFGHIJKLMOPQSTUVW", "22": "ABCDEFGHIJKLMNOPQSTUVW", "23": "ABCDEFGHIJKLMNOPQRSTUVW", "24": "ABCDEFGHIJKLMNOPQRSTUVWX", "25": "ABCDEFGHIJKLMNOPQRSTUVWXY"};
+function balOf(map){const c=CR.map(()=>AT.map(()=>0));for(const L of Object.keys(map)){if(!map[L])continue;CR.forEach((x,s)=>{if(PLAN[L])c[s][PLAN[L][s]]++})}
+let mn=99,mx=0;c.forEach(r=>r.forEach((v,ai)=>{if(AT[ai].libre)return;mn=Math.min(mn,v);mx=Math.max(mx,v)}));return {mn,mx}}
 function planLettres(redraw){const eq=equipes();const n=Math.min(eq.length,25);const tgt=(BAL[n]||'').split('');
 const map={};const keep=redraw?[]:eq.filter(d=>{const L=letterOf(d.id);return L&&tgt.includes(L)});
 keep.forEach(d=>map[letterOf(d.id)]=d.id);
@@ -673,8 +680,9 @@ if(a==='next')reset();
 if(a==='pin'){const v=await ask('Code enseignant',true);if(v===PIN){S.admin=true;S.err='';render()}else if(v!==false){await ask('Code incorrect.')}}
 if(a==='quit'){S.admin=false;S.ref=false;S.sim=0;document.body.classList.remove('alerte');S.ord=null;reset()}
 if(a==='pinref'){const v=await ask('Code des référents d’ateliers',true);if(v===PIN_REF||v===PIN){S.ref=true;S.err='';S.slot=null;render()}else if(v!==false){await ask('Code incorrect.')}}
-if(a==='sim'){const d=new Date();d.setFullYear(JOUR[0],JOUR[1],JOUR[2]);d.setHours(14,25,0,0);S.sim=d.getTime()-130000-Date.now();render()}
+if(a==='sim'){const d=new Date();d.setFullYear(JOUR[0],JOUR[1],JOUR[2]);d.setHours(14,15,0,0);S.sim=d.getTime()-130000-Date.now();render()}
 if(a==='sim0'){S.sim=0;render()}
+if(a==='photo'){const k='photos-'+S.slot,cur=new Set(((clsm[k]||{}).faites)||[]),L=b.dataset.l;if(cur.has(L))cur.delete(L);else cur.add(L);const f=[...cur].sort();clsm={...clsm,[k]:{faites:f}};render();try{await db.doc('classements/'+k).set({faites:f,t:Date.now()})}catch(x){S.err='Non enregistré : vérifie la connexion.';render()}}
 if(a==='slot'){S.slot=+id;S.err='';render()}
 if(a==='rk'&&S.ord){S.ord.list.push(b.dataset.l);S.ord.dirty=true;render()}
 if(a==='unrk'&&S.ord){S.ord.list.splice(+b.dataset.i,1);S.ord.dirty=true;render()}
