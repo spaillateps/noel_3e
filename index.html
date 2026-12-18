@@ -392,7 +392,7 @@ if(S.tab==='inscriptions')h+=admInscr();
 if(S.tab==='nonins')h+=admNonIns();
 if(S.tab==='planning')h+=admPlanning();
 if(S.tab==='parcours'){h+=admParcours();if(isMobile())loadPdfLib().catch(()=>{})}
-if(S.tab==='resultats')h+=admResultats();
+if(S.tab==='resultats'){h+=admResultats();loadPdfLib().catch(()=>{})}
 if(S.tab==='reglages')h+=admReglages();
 if(S.tab==='installer'){h+=admInstaller();setTimeout(setupInstall,0)}
 return h;
@@ -541,6 +541,81 @@ async function pdfFiches(Ls){const {PDFDocument,StandardFonts,rgb}=await loadPdf
   if(i%2===0&&i+1<Ls.length)page.drawLine({start:{x:mm(8),y:H/2},end:{x:W-mm(8),y:H/2},thickness:0.8,color:c(150,150,150),dashArray:[5,4]})});
  const bytes=await doc.save();return new Blob([bytes],{type:'application/pdf'})}
 let lastPdf=null;
+async function xmasFont(){try{if(!document.getElementById('xmasfont')){const l=document.createElement('link');l.id='xmasfont';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&display=swap';document.head.appendChild(l)}
+ await Promise.race([document.fonts.load('700 80px "Mountains of Christmas"'),new Promise(r=>setTimeout(r,4000))])}catch(e){}}
+function textPng(t,px,color,font){const fam=font||'700 '+px+'px "Mountains of Christmas", "Baloo 2", Georgia, serif';const k=3;const cv=document.createElement('canvas');const cx=cv.getContext('2d');cx.font=fam.replace(px+'px',px*k+'px');
+ const w=Math.ceil(cx.measureText(t).width)+px*k*0.3,hh=Math.ceil(px*k*1.45);cv.width=w;cv.height=hh;const c2=cv.getContext('2d');c2.font=fam.replace(px+'px',px*k+'px');c2.fillStyle=color;c2.textBaseline='middle';c2.fillText(t,px*k*0.15,hh/2);
+ return {url:cv.toDataURL('image/png'),ratio:w/hh}}
+async function pdfClassement(){const {PDFDocument,StandardFonts,rgb}=await loadPdfLib();await xmasFont();const doc=await PDFDocument.create();
+ const F=await doc.embedFont(StandardFonts.Helvetica),B=await doc.embedFont(StandardFonts.HelveticaBold);
+ const mm=v=>v*72/25.4,W=mm(210),H=mm(297),c=(r,g,b)=>rgb(r/255,g/255,b/255);
+ const FIR=c(14,58,44),FIR2=c(29,107,79),GOLD=c(242,182,50),RED=c(179,32,46),INK=c(20,36,27),MUTE=c(95,105,100),WHITE=c(255,255,255),CREAM=c(255,248,232);
+ const wrap=(txt,font,size,maxW)=>{const out=[];let line='';for(const w of String(txt).split(' ')){const t=line?line+' '+w:w;if(font.widthOfTextAtSize(t,size)>mm(maxW)&&line){out.push(line);line=w}else line=t}if(line)out.push(line);return out};
+ const rows=totals(),ats=ATP();const Y=v=>H-mm(v);
+ const txt=(p,s,x,y,size,font,color,align)=>{s=pclean(s);let xx=mm(x);if(align==='c')xx-=font.widthOfTextAtSize(s,size)/2;if(align==='r')xx-=font.widthOfTextAtSize(s,size);p.drawText(s,{x:xx,y:Y(y),size,font,color})};
+ const img={};const pic=async(key,t,px,color)=>{if(!img[key]){const r=textPng(t,px,color);img[key]={im:await doc.embedPng(r.url),ratio:r.ratio}}return img[key]};
+ const drawPic=(p,P,x,yTop,hmm,align)=>{const wmm=hmm*P.ratio;let xx=x;if(align==='c')xx=x-wmm/2;if(align==='r')xx=x-wmm;p.drawImage(P.im,{x:mm(xx),y:Y(yTop+hmm),width:mm(wmm),height:mm(hmm)})};
+ const flake=(p,x,y,r,col,op)=>{for(let k=0;k<3;k++){const a=k*Math.PI/3;p.drawLine({start:{x:mm(x-r*Math.cos(a)),y:Y(y-r*Math.sin(a))},end:{x:mm(x+r*Math.cos(a)),y:Y(y+r*Math.sin(a))},thickness:0.7,color:col,opacity:op})}};
+ const tree=(p,x,yb,s,col)=>{p.drawSvgPath(`M 0 0 L ${mm(s)} ${-mm(s*1.6)} L ${mm(2*s)} 0 Z`,{x:mm(x),y:Y(yb),color:col})};
+ const garland=(p,yb)=>{for(let x=8;x<204;x+=7.2){tree(p,x,yb,2.4+((x*7)%3)*0.35,((x/7.2)|0)%2?FIR:FIR2)}};
+ // ---------- PAGE 1 header ----------
+ let page=doc.addPage([W,H]);
+ page.drawRectangle({x:0,y:Y(58),width:W,height:mm(58),color:RED});
+ page.drawRectangle({x:0,y:Y(60),width:W,height:mm(2),color:GOLD});
+ [[12,12,3],[30,44,2],[58,8,2.2],[92,50,1.8],[118,14,2.4],[140,47,2],[66,30,1.6],[8,34,1.8],[104,32,1.4]].forEach(([x,y,r])=>flake(page,x,y,r,WHITE,0.45));
+ // hanging baubles
+ [[150,20,6.5,GOLD],[166,30,5.5,WHITE],[181,16,7,FIR2],[196,27,5,GOLD]].forEach(([x,l,r,col])=>{page.drawLine({start:{x:mm(x),y:Y(0)},end:{x:mm(x),y:Y(l)},thickness:0.8,color:GOLD});page.drawRectangle({x:mm(x-1.6),y:Y(l+1.6),width:mm(3.2),height:mm(2.2),color:c(217,176,74)});page.drawCircle({x:mm(x),y:Y(l+1.4+r),size:mm(r),color:col});page.drawCircle({x:mm(x-r*0.35),y:Y(l+1.4+r*0.6),size:mm(r*0.22),color:WHITE,opacity:0.55})});
+ drawPic(page,await pic('t1','Défis de Noël',64,'#ffffff'),14,8,21);
+ drawPic(page,await pic('t2','Classement final',40,'#f2b632'),15,30,13);
+ txt(page,'Après-midi de Noël des 3e  ·  vendredi 18 décembre',15,51,10.5,B,WHITE);
+ // ---------- podium ----------
+ const P0=54;const pod=[[rows[1],1,c(208,216,212),22],[rows[0],0,GOLD,30],[rows[2],2,c(222,166,116),16]];
+ const base=P0+78;
+ for(const [r,k,col,stepH] of pod){if(!r)continue;const x=18+k*60,w=54,stepTop=base-stepH;
+  page.drawRectangle({x:mm(x),y:Y(base),width:mm(w),height:mm(stepH),color:col});
+  page.drawRectangle({x:mm(x+w/2-2.5),y:Y(base),width:mm(5),height:mm(stepH),color:WHITE,opacity:0.35});
+  drawPic(page,await pic('p'+r.rang+'-'+k,String(r.rang===1?'1er':r.rang+'e'),48,'#14241b'),x+w/2,stepTop+stepH/2-6.5,13,'c');
+  // card above the step
+  const nl=wrap(pclean(r.t.equipe),B,12,w-4).slice(0,2);const ml=wrap(pclean((r.t.eleves||[]).map(e=>e.prenom).join(', ')),F,7.5,w-4).slice(0,3);
+  let yy=stepTop-4-ml.length*3.3-6-nl.length*4.8;
+  page.drawCircle({x:mm(x+w/2),y:Y(yy-6),size:mm(4.4),color:r.rang===1?GOLD:(r.rang===2?c(208,216,212):c(222,166,116))});
+  txt(page,r.L,x+w/2,yy-4.7,9,B,INK,'c');
+  nl.forEach((ln,i)=>txt(page,ln,x+w/2,yy+4+i*4.8,12,B,INK,'c'));yy+=4+nl.length*4.8;
+  txt(page,r.tot+' points',x+w/2,yy+1.2,10.5,B,RED,'c');
+  ml.forEach((ln,i)=>txt(page,ln,x+w/2,yy+5.6+i*3.3,7.5,F,MUTE,'c'))}
+ page.drawLine({start:{x:mm(12),y:Y(base)},end:{x:mm(198),y:Y(base)},thickness:1.2,color:FIR});
+ // ---------- table ----------
+ const X0=14,TW=182,cR=13,cA=15,cT=16,cE=TW-cR-cA*ats.length-cT;
+ const head=async(y)=>{page.drawRectangle({x:mm(X0),y:Y(y+11),width:mm(TW),height:mm(11),color:FIR});
+  txt(page,'Rang',X0+cR/2,y+6.8,8.5,B,WHITE,'c');txt(page,'Équipe et élèves',X0+cR+2,y+6.8,8.5,B,WHITE);
+  ats.forEach((a,i)=>{const cx=X0+cR+cE+i*cA+cA/2;const ws=pclean(a.nom).split(' ');const l1=ws.length>1?ws.slice(0,-1).join(' '):ws[0],l2=ws.length>1?ws[ws.length-1]:'';txt(page,l1,cx,y+(l2?4.9:6.8),7,B,GOLD,'c');if(l2)txt(page,l2,cx,y+8.6,7,B,GOLD,'c')});
+  txt(page,'Total',X0+TW-3,y+6.8,8.5,B,WHITE,'r');return y+11};
+ const tTitle=await pic('t3','Toutes les équipes',34,'#0e3a2c');
+ drawPic(page,tTitle,X0,base+5,10);
+ let y=await head(base+17);
+ const footer=(p)=>{garland(p,292)};
+ for(let i=0;i<rows.length;i++){const r=rows[i];const ml=wrap(pclean((r.t.eleves||[]).map(e=>e.prenom+' '+e.nom).join(', ')),F,7.5,cE-12);const rh=6.8+ml.length*3.0;
+  if(y+rh>280){footer(page);page=doc.addPage([W,H]);page.drawRectangle({x:0,y:Y(14),width:W,height:mm(14),color:RED});drawPic(page,await pic('t4','Défis de Noël · classement final (suite)',26,'#ffffff'),14,3,8);y=await head(20)}
+  const bg=r.rang<=3?CREAM:(i%2?c(243,247,244):WHITE);page.drawRectangle({x:mm(X0),y:Y(y+rh),width:mm(TW),height:mm(rh),color:bg});
+  if(r.rang<=3){page.drawCircle({x:mm(X0+cR/2),y:Y(y+4.4),size:mm(3.6),color:r.rang===1?GOLD:(r.rang===2?c(208,216,212):c(222,166,116))});txt(page,String(r.rang),X0+cR/2,y+5.6,9.5,B,INK,'c')}
+  else txt(page,String(r.rang),X0+cR/2,y+5.6,10.5,B,INK,'c');
+  page.drawRectangle({x:mm(X0+cR),y:Y(y+6.6),width:mm(6),height:mm(5),color:GOLD});txt(page,r.L,X0+cR+3,y+5.6,8,B,c(58,42,0),'c');
+  txt(page,wrap(pclean(r.t.equipe),B,10.5,cE-12)[0]||'',X0+cR+8.5,y+5.6,10.5,B,INK);
+  ml.forEach((ln,k)=>txt(page,ln,X0+cR+8.5,y+8.6+k*3.0,7.5,F,MUTE));
+  r.pts.filter(p=>p!==null).forEach((p,k)=>txt(page,p<0?'-':String(p||0),X0+cR+cE+k*cA+cA/2,y+5.6,10,F,INK,'c'));
+  page.drawRectangle({x:mm(X0+TW-cT+1.5),y:Y(y+7.4),width:mm(cT-3),height:mm(6.2),color:r.rang<=3?RED:FIR});
+  txt(page,String(r.tot),X0+TW-cT/2,y+5.8,10.5,B,WHITE,'c');
+  page.drawLine({start:{x:mm(X0),y:Y(y+rh)},end:{x:mm(X0+TW),y:Y(y+rh)},thickness:0.4,color:c(215,222,218)});y+=rh}
+ if(y+20>282){footer(page);page=doc.addPage([W,H]);y=14}
+ txt(page,'Barème : 1er = 10 pts, 2e = 5, 3e = 3, 4e = 2, 5e = 1 (Stand Photo sans points).',X0,y+7,8.5,F,MUTE);
+ drawPic(page,await pic('t5','Bravo à toutes les équipes et joyeux Noël !',34,'#b3202e'),105,y+10,10,'c');
+ footer(page);
+ const bytes=await doc.save();return new Blob([bytes],{type:'application/pdf'})}
+async function finalPdf(){let blob;try{blob=await pdfClassement()}catch(e){await ask('Impossible de préparer le PDF (connexion internet ?).');return}
+ const name='Classement-final-Defis-de-Noel.pdf';lastPdf={file:new File([blob],name,{type:'application/pdf'})};
+ if(isMobile()){const ok=await sharePdf();if(!ok)$('#modal').innerHTML=`<div class="modal"><div class="panel"><p style="margin-top:0;font-weight:700">Le PDF du classement est prêt.</p><div class="btns"><button class="b" data-a="pdfshare">Partager / Imprimer</button><button class="b ghost" data-a="pdfclose">Fermer</button></div></div></div>`;return}
+ const u=URL.createObjectURL(blob);const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),120000)}
+function finalText(){return totals().map(r=>`${r.rang}. ${r.t.equipe} (${r.L}) : ${r.tot} pts [${ATP().map((a,i)=>a.nom+' '+(r.pts.filter(p=>p!==null)[i]||0)).join(', ')}] - ${(r.t.eleves||[]).map(e=>e.prenom+' '+e.nom+' '+e.classe).join(', ')}`).join('\n')}
 async function sharePdf(){if(!lastPdf)return;const f=lastPdf.file;
  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Fiches de route'});return true}catch(e){if(e&&e.name==='AbortError')return true;if(e&&e.name==='NotAllowedError')return false}}
  const u=URL.createObjectURL(f);const a=document.createElement('a');a.href=u;a.download=f.name;a.target='_blank';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),120000);return true}
@@ -615,7 +690,7 @@ return `<div id="chrono" class="chrono" role="timer" aria-live="off"></div><p cl
 }
 function admResultats(){
 if(!LET.some(L=>teamAt(L)))return '<p>Attribue d’abord les lettres dans l’onglet Planning des défis.</p>';
-let h=`<h3 style="margin:0 0 8px;font-size:22px">Avancement</h3><div class="scroll"><table><thead><tr><th>Atelier</th>${CR.map((c,s)=>`<th class="n">T${s+1}</th>`).join('')}</tr></thead><tbody>${ATP().map(a=>`<tr><td>${a.nom}</td>${CR.map((c,s)=>`<td class="n">${clsm[a.id+'-'+s]?'✓':'·'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+let h=`<div class="btns" style="margin:0 0 18px"><button class="b" data-a="finalpdf">Classement final en PDF</button><button class="b ghost" data-a="finalcopy">Copier le classement</button></div><h3 style="margin:0 0 8px;font-size:22px">Avancement</h3><div class="scroll"><table><thead><tr><th>Atelier</th>${CR.map((c,s)=>`<th class="n">T${s+1}</th>`).join('')}</tr></thead><tbody>${ATP().map(a=>`<tr><td>${a.nom}</td>${CR.map((c,s)=>`<td class="n">${clsm[a.id+'-'+s]?'✓':'·'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 h+=standingsHtml();
 h+='<h3 style="margin:26px 0 8px;font-size:22px">Saisir ou corriger un classement</h3>'+rankWidget();
 return h;
@@ -724,6 +799,8 @@ if((a==='up'||a==='down')&&S.ord){const i=+b.dataset.i,j=a==='up'?i-1:i+1,l=S.or
 if(a==='rkreset'&&S.ord){S.ord.list=[];S.ord.dirty=true;render()}
 if(a==='valid'&&S.ord){const k=S.ord.key,o=[...S.ord.list];try{await db.doc('classements/'+k).set({ordre:o,t:Date.now()});clsm={...clsm,[k]:{ordre:o}};S.ord.dirty=false;S.err=''}catch(x){S.err='Classement non enregistré : vérifie la connexion et le compte connecté.'}render()}
 if(a==='diag'){const p=$('#diag');if(p){p.textContent='Test en cours…';try{p.textContent=(await window.__diag()).join('\n')}catch(x){p.textContent='Erreur : '+x}}}
+if(a==='finalpdf'){b.disabled=true;b.textContent='Préparation…';await finalPdf();b.disabled=false;b.textContent='Classement final en PDF'}
+if(a==='finalcopy'){try{await navigator.clipboard.writeText(finalText());b.textContent='Copié ✓'}catch(x){b.textContent='Copie refusée'}}
 if(a==='printall'){printFiches(LET.filter(L=>teamAt(L)))}
 if(a==='pdfshare'){$('#modal').innerHTML='';sharePdf()}
 if(a==='pdfclose'){$('#modal').innerHTML=''}
