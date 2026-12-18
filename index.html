@@ -184,6 +184,12 @@ tr.top td{background:light-dark(#fff7e0,#2a2410)}
 .balok{background:light-dark(#e6f2ea,#173527);color:light-dark(#155540,#9fe0bd);font-weight:700;padding:10px 14px;border-radius:10px;margin:0 0 12px}
 .balko{background:light-dark(#fde8ea,#3a1519);color:light-dark(#a3182a,#ffb3bb);font-weight:700;padding:10px 14px;border-radius:10px;margin:0 0 12px}
 .pool button.pdone{border-style:solid;border-color:#1f8a5b;background:light-dark(#e6f2ea,#173527)}
+.tray{position:sticky;top:0;z-index:5;background:var(--card);border:2px solid #155540;border-radius:14px;padding:12px 14px;margin:0 0 14px;box-shadow:0 8px 18px rgba(0,0,0,.08)}
+.chipsel{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.chipsel button{border:0;border-radius:99px;padding:6px 12px;background:#155540;color:#fff;font-weight:700;font-size:14px;min-height:36px}.chipsel i{font-style:normal;opacity:.75;font-weight:600}
+.trayrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.trayrow input{flex:1;min-width:200px}
+.npk{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:8px 10px;min-height:44px;font-size:15px;font-weight:600}
+.npk .ck{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:light-dark(#e6f2ea,#173527);color:#155540;font-weight:800;flex:none}
+.npk.on{border-color:#155540;background:light-dark(#e6f2ea,#173527)}.npk.on .ck{background:#155540;color:#fff}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:16px;z-index:9}
 .modal .panel{max-width:420px;width:100%}
 .scroll{overflow-x:auto}
@@ -391,8 +397,8 @@ if(S.tab==='reglages')h+=admReglages();
 if(S.tab==='installer'){h+=admInstaller();setTimeout(setupInstall,0)}
 return h;
 }
-function editHtml(){const E=S.edit,d=inscr.find(x=>x.id===E.id);if(!d)return '';const L=letterOf(d.id);
-return `<div class="edit"><h3 style="font-size:18px;margin:0 0 10px;display:flex;gap:8px;align-items:center">${L?`<span class="tag">${L}</span>`:''}Modifier l’équipe</h3>
+function editHtml(){const E=S.edit,d=inscr.find(x=>x.id===E.id);if(!d&&!E.nouv)return '';const L=d?letterOf(d.id):'';
+return `<div class="edit"><h3 style="font-size:18px;margin:0 0 10px;display:flex;gap:8px;align-items:center">${L?`<span class="tag">${L}</span>`:''}${E.nouv?'Nouvelle équipe':'Modifier l’équipe'}</h3>
 <label>Nom de l’équipe<input id="ed-name" maxlength="30" value="${esc(E.equipe)}"></label>
 <ul class="list">${E.m.map((e,i)=>`<li><span>${esc(e.prenom)} ${esc(e.nom)} · ${esc(e.classe)}${e.from?` <span class="wt">vient de : ${esc(e.from)}</span>`:''}</span><button class="x" data-a="edrm" data-i="${i}" aria-label="Retirer">✕</button></li>`).join('')}</ul>
 <p class="note" style="margin:6px 0">${E.m.length} élève${E.m.length>1?'s':''} (4 à 6). Un élève retiré redevient non inscrit${E.eleve?' et pourra s’inscrire ailleurs. Tu peux seulement ajouter des élèves qui ne sont encore inscrits nulle part.':'.'}</p>
@@ -403,7 +409,29 @@ function edSug(q){if(!String(q||'').trim())return '';const E=S.edit,u=used(),inT
 const r=matches(q);if(!r.length)return '<p class="note">Aucun élève trouvé.</p>';
 return r.map(e=>{const k=keyOf(e),d=u.get(k),here=inTeam.has(k),own=d&&d.id===E.id;const an=d&&!own?((ACTS.find(x=>x.id===d.activite)||{}).nom||'')+(d.equipe?' – '+d.equipe:''):'';const blk=here||(E.eleve&&an);
 return `<button type="button" data-a="edadd" data-k="${esc(k)}" ${blk?'disabled':''}><b>${esc(e.prenom)} ${esc(e.nom)}</b><span>${esc(e.classe)}${here?' · déjà dans l’équipe':an?(E.eleve?' · déjà inscrit : '+esc(an):' · inscrit : '+esc(an)+' (sera déplacé)'):''}</span></button>`}).join('')}
-async function edSave(){const E=S.edit,d=inscr.find(x=>x.id===E.id);if(!d)return;const nm=String(E.equipe||'').trim();
+const TEAMNAMES=['Les Rennes','Les Étoiles','Les Flocons','Les Cadeaux','Les Bougies','Les Bonnets','Les Sucres d’orge','Les Grelots','Les Clochettes','Les Paillettes','Les Marrons','Les Biscuits'];
+async function npCreate(){const sel=[...(S.pick||[])].map(k=>eleves.find(e=>keyOf(e)===k)).filter(Boolean);if(!sel.length)return;
+if(equipes().length>=25){await ask('Il y a déjà 25 équipes (le maximum).');return}
+const u=used();if(sel.some(e=>u.has(keyOf(e)))){await ask('Un des élèves vient d’être inscrit ailleurs. Vérifie la sélection.');S.pick=new Set([...S.pick].filter(k=>!u.has(k)));render();return}
+if(sel.length<4&&!await ask('L’équipe n’aura que '+sel.length+' élève(s), moins que les 4 prévus. Créer quand même ?'))return;
+const taken=new Set(equipes().map(d=>norm(d.equipe)));let nm=String(S.npName||'').trim().slice(0,30);
+if(nm&&taken.has(norm(nm))){await ask('Ce nom d’équipe est déjà pris.');return}
+if(!nm){for(let i=0;;i++){const base=TEAMNAMES[i%TEAMNAMES.length]+(i>=TEAMNAMES.length?' '+(Math.floor(i/TEAMNAMES.length)+1):'');if(!taken.has(norm(base))){nm=base;break}}}
+try{const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);await db.doc('inscriptions/'+id).set({activite:'defis',equipe:nm,eleves:sel.map(e=>({nom:e.nom,prenom:e.prenom,classe:String(e.classe)})),t:Date.now(),creeParProf:true});
+S.pick=new Set();S.npName='';render();await ask('Équipe « '+nm+' » créée ('+sel.length+' élèves). Quand tu as fini, va dans « Planning des défis » › « Équilibrer les ateliers ».')}catch(x){await ask('Création impossible : '+((x&&(x.code||x.message))||x))}}
+async function autoTeams(){const u=used(),non=eleves.filter(e=>!u.has(keyOf(e))).sort((a,b)=>String(a.classe).localeCompare(String(b.classe))||a.nom.localeCompare(b.nom,'fr'));
+const n=non.length,room=25-equipes().length;
+if(n<4){await ask('Il faut au moins 4 élèves non inscrits pour former une équipe.');return}
+if(room<=0){await ask('Il y a déjà 25 équipes (le maximum).');return}
+let k=Math.min(room,Math.max(Math.ceil(n/6),Math.round(n/5)));if(k*4>n)k=Math.floor(n/4);
+const used6=Math.min(n,k*6),grp=[];{let p=0;for(let i=0;i<k;i++){const sz=Math.floor(used6/k)+(i<used6%k?1:0);grp.push(non.slice(p,p+sz));p+=sz}}
+const left=n-used6;
+const taken=new Set(equipes().map(d=>norm(d.equipe)));let ni=0;const nm=()=>{for(;;){const base=TEAMNAMES[ni%TEAMNAMES.length]+(ni>=TEAMNAMES.length?' '+(Math.floor(ni/TEAMNAMES.length)+1):'');ni++;if(!taken.has(norm(base))){taken.add(norm(base));return base}}};
+const names=grp.map(()=>nm());
+if(!await ask(`Créer ${k} équipe(s) de ${Math.min(...grp.map(g=>g.length))} à ${Math.max(...grp.map(g=>g.length))} élèves avec les ${used6} non-inscrits (regroupés par classe)${left?` ? ${left} élève(s) resteront non inscrits (25 équipes au maximum)`:' ?'} Tu pourras ensuite les renommer ou les modifier.`))return;
+try{for(let i=0;i<k;i++){const id='p'+Date.now().toString(36)+i+Math.random().toString(36).slice(2,4);await db.doc('inscriptions/'+id).set({activite:'defis',equipe:names[i],eleves:grp[i].map(e=>({nom:e.nom,prenom:e.prenom,classe:String(e.classe)})),t:Date.now()+i,creeParProf:true})}
+S.tab='inscriptions';render();await ask(k+' équipe(s) créée(s). Va dans « Planning des défis » pour leur donner une lettre, puis imprime leurs fiches de route.')}catch(x){await ask('Création incomplète : '+((x&&(x.code||x.message))||x))}}
+async function edSave(){const E=S.edit,d0=inscr.find(x=>x.id===E.id);if(!d0&&!E.nouv)return;if(E.nouv&&equipes().length>=25){S.err='Il y a déjà 25 équipes (le maximum).';return render()}const d=d0||{id:E.id,activite:'defis',t:Date.now()};const nm=String(E.equipe||'').trim();
 if(!nm){S.err='Donne un nom à l’équipe.';return render()}
 if(equipes().some(x=>x.id!==d.id&&norm(x.equipe)===norm(nm))){S.err='Ce nom d’équipe est déjà pris.';return render()}
 if(!E.m.length){S.err='Une équipe doit compter au moins un élève (ou supprime-la avec ✕).';return render()}
@@ -414,8 +442,8 @@ if(!E.eleve&&E.m.length<4&&!await ask('L’équipe n’aura que '+E.m.length+' �
 const mine=new Set(E.m.map(keyOf));
 try{
  for(const e of E.m){const o=used().get(keyOf(e));if(o&&o.id!==d.id){const rest=(o.eleves||[]).filter(x=>keyOf(x)!==keyOf(e));if(!rest.length||!o.equipe){await db.doc('inscriptions/'+o.id).delete();const L=letterOf(o.id);if(L){const m={...lettres};delete m[L];await setLettres(m)}}else await db.doc('inscriptions/'+o.id).update({eleves:rest})}}
- const doc={...d};delete doc.id;doc.equipe=nm.slice(0,30);doc.eleves=E.m.map(e=>{const x={nom:e.nom,prenom:e.prenom,classe:String(e.classe)};if(e.hors)x.hors=true;return x});
- await db.doc('inscriptions/'+d.id).set(doc);const wasEl=E.eleve;S.edit=null;S.err='';if(wasEl){S.okTeam='« '+doc.equipe+' » : '+doc.eleves.map(e=>e.prenom+' '+e.nom).join(', ');S.view='teamok';S.tmq='';clearTimeout(timer);timer=setTimeout(reset,9000);render()}else{render();await ask('Équipe enregistrée.')}
+ const doc={...d};delete doc.id;if(E.nouv)doc.creeParProf=true;doc.equipe=nm.slice(0,30);doc.eleves=E.m.map(e=>{const x={nom:e.nom,prenom:e.prenom,classe:String(e.classe)};if(e.hors)x.hors=true;return x});
+ await db.doc('inscriptions/'+d.id).set(doc);const wasEl=E.eleve;S.edit=null;S.err='';if(wasEl){S.okTeam='« '+doc.equipe+' » : '+doc.eleves.map(e=>e.prenom+' '+e.nom).join(', ');S.view='teamok';S.tmq='';clearTimeout(timer);timer=setTimeout(reset,9000);render()}else{render();await ask(E.nouv?'Équipe créée. Pense à lui donner une lettre dans « Planning des défis ».':'Équipe enregistrée.')}
 }catch(x){S.err='Enregistrement impossible : '+((x&&(x.code||x.message))||x);render()}}
 function admInscr(){
 const tot=inscr.reduce((n,d)=>n+(d.eleves||[]).length,0);
@@ -427,6 +455,7 @@ const n=a.equipe?`${docs.length} équipe(s) · ${ne} élèves`:a.attente?`${Math
 h+=`<div class="box"><h3>${a.nom}<small>${n}</small></h3>`;
 if(a.choix&&docs.length>a.cap){if(!S.sel)S.sel=new Set(docs.slice(0,a.cap).map(d=>d.id));for(const x of [...S.sel])if(!docs.some(d=>d.id===x))S.sel.delete(x);const k=S.sel.size,out=docs.length-k;
 h+=`<div class="selbar"><p style="margin:0;font-size:14px"><b>${docs.length} candidats pour ${a.cap} places.</b> Coche les ${a.cap} élèves retenus : les autres seront retirés et pourront s’inscrire ailleurs.</p><p style="margin:6px 0 0;font-weight:800;color:${k===a.cap?'#1f8a5b':'#a3182a'}">Sélection : ${k} / ${a.cap}</p><div class="btns"><button class="b sm" data-a="selok" ${k===a.cap?'':'disabled'}>Valider : retirer ${out} élève${out>1?'s':''}</button></div></div>`}
+if(a.equipe)h+=`<div class="btns" style="margin:8px 0"><button class="b sm" data-a="newteam">+ Créer une équipe</button></div>`;
 if(a.equipe&&S.edit)h+=editHtml();
 h+=`<ul class="list">`;
 if(!docs.length)h+='<li><span class="note" style="margin:0">Personne pour l’instant.</span></li>';
@@ -442,12 +471,17 @@ const cls=[...new Set([...classes(),...inscr.flatMap(d=>(d.eleves||[]).map(e=>St
 for(const c of cls){let t=0;h+=`<tr><td>${esc(c)}</td>`+ACTS.map(a=>{const n=ofAct(a.id).reduce((k,d)=>k+(d.eleves||[]).filter(e=>e.classe===c).length,0);t+=n;return `<td class="n">${n||''}</td>`}).join('')+`<td class="n"><b>${t}</b></td></tr>`}
 return h+'</tbody></table></div>';
 }
+function pickTray(non){if(!S.pick)S.pick=new Set();const ok=new Set(non.map(keyOf));for(const k of [...S.pick])if(!ok.has(k))S.pick.delete(k);
+const sel=[...S.pick].map(k=>eleves.find(e=>keyOf(e)===k)).filter(Boolean),n=sel.length;
+return `<div class="tray"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:baseline"><b style="font-size:17px">Nouvelle équipe : ${n} élève${n>1?'s':''} <span class="note">(4 à 6)</span></b><span class="note" style="margin:0">Touche les élèves ci-dessous pour les ajouter ou les retirer.</span></div>
+${n?`<div class="chipsel">${sel.map(e=>`<button type="button" data-a="npick" data-k="${esc(keyOf(e))}">${esc(e.prenom)} ${esc(e.nom)} <i>${esc(e.classe)}</i> ✕</button>`).join('')}</div>`:''}
+<div class="trayrow"><input id="np-name" maxlength="30" placeholder="Nom de l’équipe (facultatif)" value="${esc(S.npName||'')}"><button class="b" data-a="npcreate" ${n?'':'disabled'}>Créer l’équipe${n?` (${n})`:''}</button>${n?'<button class="b ghost" data-a="npclear">Vider</button>':''}</div></div>`}
 function admNonIns(){
 if(!eleves.length)return '<p>Ajoute d’abord la liste des élèves dans l’onglet Réglages.</p>';
 const u=used(),non=eleves.filter(e=>!u.has(keyOf(e)));
-let h=`<p><b>${non.length}</b> élève${non.length>1?'s':''} non inscrit${non.length>1?'s':''} sur ${eleves.length}. <button class="b sm ghost" data-a="copynon">Copier la liste</button></p><div class="grid2">`;
+let h=`<p><b>${non.length}</b> élève${non.length>1?'s':''} non inscrit${non.length>1?'s':''} sur ${eleves.length}. <button class="b sm ghost" data-a="copynon">Copier la liste</button></p>`+(non.length?`<div class="selbar"><b>Mettre les non-inscrits en équipes de Défis de Noël</b><p class="note" style="margin:4px 0 8px">Places restantes : ${Math.max(0,25-equipes().length)} équipe(s) sur 25.</p><div class="btns" style="margin:0"><button class="b sm" data-a="newteam">Créer une équipe à la main</button><button class="b sm ghost" data-a="autoteams">Répartir automatiquement (${non.length} élève${non.length>1?'s':''})</button></div></div>`:'')+(non.length?pickTray(non):'')+`<div class="grid2">`;
 for(const c of classes()){const all=eleves.filter(e=>e.classe===c),nc=non.filter(e=>e.classe===c).sort((a,b)=>a.nom.localeCompare(b.nom,'fr'));
-h+=`<div class="box"><h3>${esc(c)}<small>${nc.length} / ${all.length} non inscrit(s)</small></h3><ul class="list">${nc.length?nc.map(e=>`<li><span>${esc(e.nom)} ${esc(e.prenom)}</span></li>`).join(''):'<li><span class="note" style="margin:0">Toute la classe est inscrite ✓</span></li>'}</ul></div>`}
+h+=`<div class="box"><h3>${esc(c)}<small>${nc.length} / ${all.length} non inscrit(s)</small></h3><ul class="list">${nc.length?nc.map(e=>{const k=keyOf(e),on=S.pick&&S.pick.has(k);return `<li style="padding:3px 0"><button type="button" class="npk${on?' on':''}" data-a="npick" data-k="${esc(k)}" aria-pressed="${!!on}"><span class="ck">${on?'✓':'+'}</span>${esc(e.nom)} ${esc(e.prenom)}</button></li>`}).join(''):'<li><span class="note" style="margin:0">Toute la classe est inscrite ✓</span></li>'}</ul></div>`}
 return h+'</div>';
 }
 function repeatsNote(){const m={};CR.forEach((c,s)=>AT.forEach((a,ai)=>{if(a.libre)return;const g=grp(s,ai).filter(L=>teamAt(L));for(let x=0;x<g.length;x++)for(let y=x+1;y<g.length;y++){const k=g[x]+g[y];m[k]=(m[k]||0)+1}}));
@@ -695,6 +729,11 @@ if(a==='pdfshare'){$('#modal').innerHTML='';sharePdf()}
 if(a==='pdfclose'){$('#modal').innerHTML=''}
 if(a==='printone'){printFiches([b.dataset.l])}
 if(a==='edit'){const d=inscr.find(x=>x.id===id);if(d){S.edit={id,equipe:d.equipe||'',m:(d.eleves||[]).map(e=>({...e})),q:''};S.err='';render();const el=$('.edit');if(el)el.scrollIntoView({block:'center'})}}
+if(a==='newteam'){S.tab='inscriptions';S.edit={id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),nouv:true,equipe:'',m:[],q:''};S.err='';render();const el=$('.edit');if(el){el.scrollIntoView({block:'center'});const n=$('#ed-name');if(n)n.focus()}}
+if(a==='autoteams'){autoTeams()}
+if(a==='npick'){if(!S.pick)S.pick=new Set();const k=b.dataset.k;if(S.pick.has(k))S.pick.delete(k);else{if(S.pick.size>=6){await ask('Une équipe compte au plus 6 élèves.');return}S.pick.add(k)}const y=window.scrollY;render();window.scrollTo(0,y)}
+if(a==='npclear'){S.pick=new Set();S.npName='';render()}
+if(a==='npcreate'){npCreate()}
 if(a==='edcancel'){const el=S.edit&&S.edit.eleve;S.edit=null;S.err='';if(el){S.view='team';render();const q=$('#tm-q');if(q)q.focus()}else render()}
 if(a==='team'){clearTimeout(timer);S.view='team';S.edit=null;S.tmq='';S.err='';render();const q=$('#tm-q');if(q)q.focus()}
 if(a==='tmback'){S.tmq='';reset()}
@@ -721,7 +760,7 @@ try{await dl.save({filename:'inscriptions-apres-midi-noel.csv',data:new Blob([tx
 if(a==='copy'){try{await navigator.clipboard.writeText(csvRows().map(r=>r.join('\t')).join('\n'));b.textContent='Copié ✓'}catch(e){b.textContent='Copie refusée'}}
 });
 document.addEventListener('change',ev=>{const t=ev.target;if(t.dataset&&t.dataset.a==='selchk'&&S.sel){if(t.checked)S.sel.add(t.dataset.id);else S.sel.delete(t.dataset.id);render()}});
-document.addEventListener('input',ev=>{const t=ev.target;if(t.id==='tm-q'){S.tmq=t.value;const g=$('#tm-list');if(g)g.innerHTML=tmList(t.value);return}if(t.id==='ed-name'&&S.edit){S.edit.equipe=t.value;return}if(t.id==='ed-q'&&S.edit){S.edit.q=t.value;const g=$('#ed-sug');if(g)g.innerHTML=edSug(t.value);return}if(t.dataset&&t.dataset.s!==undefined&&S.draft){const i=+t.dataset.s;S.draft.m[i].q=t.value;const g=$('#sug'+i);if(g)g.innerHTML=sugHtml(i,t.value)}});
+document.addEventListener('input',ev=>{const t=ev.target;if(t.id==='np-name'){S.npName=t.value;return}if(t.id==='tm-q'){S.tmq=t.value;const g=$('#tm-list');if(g)g.innerHTML=tmList(t.value);return}if(t.id==='ed-name'&&S.edit){S.edit.equipe=t.value;return}if(t.id==='ed-q'&&S.edit){S.edit.q=t.value;const g=$('#ed-sug');if(g)g.innerHTML=edSug(t.value);return}if(t.dataset&&t.dataset.s!==undefined&&S.draft){const i=+t.dataset.s;S.draft.m[i].q=t.value;const g=$('#sug'+i);if(g)g.innerHTML=sugHtml(i,t.value)}});
 document.addEventListener('submit',async ev=>{ev.preventDefault();
 if(ev.target.id==='f')submit(ev.target);
 if(ev.target.id==='rg'){const fd=new FormData(ev.target);const raw=String(fd.get('liste')||'').trim();
@@ -767,7 +806,7 @@ dl=await claude.use('downloads').catch(()=>null);
 claude.use('desktop').then(d=>{desk=d;if(d&&d.app&&d.app.dock){d.app.dock.setIcon(appIcon()).catch(()=>{})}if(S.tab==='installer')setupInstall()}).catch(()=>{});
 if(!db){setStatus('Hors ligne');render();return}
 const to=setTimeout(()=>setStatus('Connexion lente…'),10000);
-const typing=()=>(S.view==='form'&&!S.admin)||(!S.admin&&S.view==='team'&&document.activeElement&&/^(tm-|ed-)/.test(document.activeElement.id||''))||(S.admin&&S.edit&&document.activeElement&&/^ed-/.test(document.activeElement.id||''));
+const typing=()=>(S.view==='form'&&!S.admin)||(!S.admin&&S.view==='team'&&document.activeElement&&/^(tm-|ed-)/.test(document.activeElement.id||''))||(S.admin&&document.activeElement&&/^(ed-|np-)/.test(document.activeElement.id||'')&&(S.edit||S.tab==='nonins'));
 const rerender=()=>{if(typing())return;/* ne pas effacer une saisie en cours */render()};
 db.collection('inscriptions').onSnapshot(s=>{inscr=s.docs.filter(d=>d.exists).map(d=>({id:d.id,...d.data()}));if(!s.metadata.fromCache){clearTimeout(to);setStatus('En direct · '+inscr.reduce((n,d)=>n+(d.eleves||[]).length,0)+' inscrits');if(desk&&desk.app&&desk.app.dock)desk.app.dock.setBadge(String(inscr.reduce((n,d)=>n+(d.eleves||[]).length,0))).catch(()=>{})}loaded=true;rerender()},e=>{clearTimeout(to);setStatus('Liste indisponible')});
 db.doc('orga/eleves').onSnapshot(s=>{const l=(s.exists&&Array.isArray(s.data().liste))?s.data().liste:[];eleves=l.map(r=>Array.isArray(r)?{nom:r[0],prenom:r[1],classe:r[2]}:(r&&typeof r==='object')?{nom:r.n,prenom:r.p,classe:r.c}:null).filter(e=>e&&e.nom&&e.prenom&&e.classe).map(e=>({nom:String(e.nom),prenom:String(e.prenom),classe:String(e.classe)}));rerender()},()=>{});
